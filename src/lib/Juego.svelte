@@ -60,7 +60,10 @@
     if (!ctx || !cssWidth || !cssHeight) return;
     const guia =
       apuntando && tiroApuntado
-        ? { tiro: tiroApuntado, velocidad: calcularVelocidadLanzamiento(simulacion.proyectil.posicion, tiroApuntado).velocidad }
+        ? {
+            tiro: tiroApuntado,
+            velocidad: calcularVelocidadLanzamiento(simulacion.proyectil.posicion, tiroApuntado).velocidad,
+          }
         : undefined;
     renderizarSimulacion(ctx, simulacion, cssWidth, cssHeight, guia);
   }

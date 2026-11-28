@@ -156,11 +156,7 @@ function dibujarGuiaApuntado(
 
   ctx.fillStyle = COLORES_LIENZO.texto;
   ctx.font = TRAZO.fuente;
-  ctx.fillText(
-    `v0: ${velocidad.magnitud().toFixed(1)} m/s`,
-    pull.x + GUIA.offsetTextoX,
-    pull.y - GUIA.offsetTextoY,
-  );
+  ctx.fillText(`v0: ${velocidad.magnitud().toFixed(1)} m/s`, pull.x + GUIA.offsetTextoX, pull.y - GUIA.offsetTextoY);
 }
 
 function dibujarEtiquetaVelocidad(ctx: CanvasRenderingContext2D, sim: Simulacion, cssWidth: number, cssHeight: number) {
