@@ -1,9 +1,9 @@
 ﻿<script lang="ts">
-  import { onMount } from "svelte";
+  import { onMount, untrack } from "svelte";
   import CanvasJuego from "./juego/CanvasJuego.svelte";
   import { Vec2D } from "./juego/posiciones";
   import { renderizarSimulacion } from "./juego/render";
-  import { ANCHO_MUNDO, DT_MAX_CUADRO, Simulacion } from "./juego/simulacion";
+  import { ANCHO_MUNDO, DT_MAX_CUADRO, Simulacion, type EstadoSimulacion } from "./juego/simulacion";
 
   const VELOCIDAD_LANZAMIENTO_MAX = 28;
   const ESCALA_LANZAMIENTO = 0.18;
@@ -15,6 +15,10 @@
   let cssWidth = $state(0);
   let cssHeight = $state(0);
 
+  let g = $state(9.8);
+  let estado = $state<EstadoSimulacion>("aiming");
+  let tiempo = $state(0);
+  let rapidez = $state(0);
   let apuntando = $state(false);
   let pointerId = $state<number | null>(null);
   let tiroApuntado = $state<Vec2D | null>(null);
@@ -22,6 +26,12 @@
   const ctx = $derived(canvas?.getContext("2d") ?? null);
   let animationFrame = 0;
   let lastTimestamp = 0;
+
+  function sincronizar() {
+    estado = simulacion.estado;
+    tiempo = simulacion.tiempo;
+    rapidez = simulacion.proyectil.velocidad.magnitud();
+  }
 
   function dibujar() {
     if (!ctx || !cssWidth || !cssHeight) return;
@@ -52,19 +62,34 @@
 
   function reiniciarSimulacion() {
     simulacion.reiniciar();
+    sincronizar();
     dibujar();
   }
+
+  function alternarPausa() {
+    simulacion.alternarPausa();
+    sincronizar();
+    dibujar();
+  }
+
+  $effect(() => {
+    simulacion.establecerGravedad(g);
+    untrack(() => {
+      sincronizar();
+      dibujar();
+    });
+  });
 
   function onpointerdown(e: PointerEvent) {
     const world = obtenerPuntoMundo(e.clientX, e.clientY);
     if (!canvas || !world || simulacion.estado !== "aiming") return;
     const grabRadius = Math.max(simulacion.proyectil.r * 3.2, 1.2);
     if (world.distanciaAlCuadrado(simulacion.proyectil.posicion) > grabRadius * grabRadius) return;
-
     apuntando = true;
     pointerId = e.pointerId;
     tiroApuntado = world.clone();
     canvas.setPointerCapture(e.pointerId);
+    sincronizar();
     dibujar();
     e.preventDefault();
   }
@@ -91,6 +116,7 @@
     if (canvas?.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     if (speed >= VELOCIDAD_LANZAMIENTO_MIN) simulacion.lanzar(velocidad);
     tiroApuntado = null;
+    sincronizar();
     dibujar();
   }
 
@@ -99,6 +125,7 @@
     const dt = Math.min(DT_MAX_CUADRO, (timestamp - lastTimestamp) / 1000);
     lastTimestamp = timestamp;
     simulacion.tick(dt);
+    sincronizar();
     dibujar();
     animationFrame = requestAnimationFrame(loop);
   }
@@ -111,6 +138,7 @@
     };
     document.addEventListener("visibilitychange", alCambiarVisibilidad);
     simulacion.reiniciar();
+    sincronizar();
     dibujar();
     animationFrame = requestAnimationFrame(loop);
     return () => {
@@ -132,31 +160,32 @@
   />
 
   <div class="panel">
+    <div class="status">
+      <span>t = {tiempo.toFixed(2)} s</span>
+      <span>|v| = {rapidez.toFixed(1)} m/s</span>
+    </div>
+
+    <div class="controls">
+      <label class="control">
+        <span>Gravedad g: {g.toFixed(1)} m/s²</span>
+        <input type="range" min="0" max="20" step="0.1" bind:value={g} />
+      </label>
+    </div>
+
     <div class="buttons">
       <button type="button" onclick={reiniciarSimulacion}>Reiniciar</button>
+      <button type="button" onclick={alternarPausa} disabled={estado !== "flying" && estado !== "paused"}>
+        {estado === "paused" ? "Reanudar" : "Pausar"}
+      </button>
     </div>
   </div>
 </div>
 
 <style>
-  .juego {
-    width: min(100%, 980px);
-    margin: 0 auto;
-    display: grid;
-    gap: 12px;
-  }
-
-  .panel {
-    display: grid;
-    gap: 10px;
-    padding: 12px;
-    border: 1px solid #cdcdcd;
-    border-radius: 5px;
-  }
-
-  .buttons {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
+  .juego { width: min(100%, 980px); margin: 0 auto; display: grid; gap: 12px; }
+  .panel { display: grid; gap: 10px; padding: 12px; border: 1px solid #cdcdcd; border-radius: 5px; }
+  .status { display: flex; flex-wrap: wrap; gap: 10px; }
+  .controls { display: flex; flex-direction: column; gap: 10px; }
+  .control { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+  .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
 </style>
