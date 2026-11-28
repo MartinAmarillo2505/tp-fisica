@@ -4,10 +4,17 @@
   import { Vec2D } from "./juego/posiciones";
   import { renderizarSimulacion } from "./juego/render";
   import { ANCHO_MUNDO, DT_MAX_CUADRO, Simulacion, type EstadoSimulacion } from "./juego/simulacion";
+  import type { Muestra } from "./juego/types";
 
+  const INTERVALO_MUESTRA = 1 / 30;
+  const MAX_MUESTRAS = 1200;
   const VELOCIDAD_LANZAMIENTO_MAX = 28;
   const ESCALA_LANZAMIENTO = 0.18;
   const VELOCIDAD_LANZAMIENTO_MIN = 0.5;
+
+  type Props = { muestras?: Muestra[] };
+
+  let { muestras = $bindable<Muestra[]>([]) }: Props = $props();
 
   const simulacion = new Simulacion(9.8);
 
@@ -26,6 +33,19 @@
   const ctx = $derived(canvas?.getContext("2d") ?? null);
   let animationFrame = 0;
   let lastTimestamp = 0;
+
+  function tomarMuestra(forzar = false) {
+    const ultima = muestras[muestras.length - 1];
+    if (!forzar && ultima && simulacion.tiempo - ultima.t < INTERVALO_MUESTRA) return;
+    const muestra: Muestra = {
+      t: simulacion.tiempo,
+      posicion: simulacion.proyectil.posicion.clone(),
+      velocidad: simulacion.proyectil.velocidad.clone(),
+      aceleracion: simulacion.obtenerAceleracion(),
+    };
+    muestras = [...muestras, muestra];
+    if (muestras.length > MAX_MUESTRAS) muestras.shift();
+  }
 
   function sincronizar() {
     estado = simulacion.estado;
@@ -62,6 +82,7 @@
 
   function reiniciarSimulacion() {
     simulacion.reiniciar();
+    muestras = [];
     sincronizar();
     dibujar();
   }
@@ -89,6 +110,7 @@
     pointerId = e.pointerId;
     tiroApuntado = world.clone();
     canvas.setPointerCapture(e.pointerId);
+    muestras = [];
     sincronizar();
     dibujar();
     e.preventDefault();
@@ -114,7 +136,11 @@
     apuntando = false;
     pointerId = null;
     if (canvas?.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
-    if (speed >= VELOCIDAD_LANZAMIENTO_MIN) simulacion.lanzar(velocidad);
+    if (speed >= VELOCIDAD_LANZAMIENTO_MIN) {
+      simulacion.lanzar(velocidad);
+      muestras = [];
+      tomarMuestra(true);
+    }
     tiroApuntado = null;
     sincronizar();
     dibujar();
@@ -125,6 +151,7 @@
     const dt = Math.min(DT_MAX_CUADRO, (timestamp - lastTimestamp) / 1000);
     lastTimestamp = timestamp;
     simulacion.tick(dt);
+    if (simulacion.estado === "flying" || simulacion.estado === "hit" || simulacion.estado === "miss") tomarMuestra();
     sincronizar();
     dibujar();
     animationFrame = requestAnimationFrame(loop);
@@ -149,15 +176,7 @@
 </script>
 
 <div class="juego">
-  <CanvasJuego
-    bind:cssWidth
-    bind:cssHeight
-    bind:canvas
-    {onpointerdown}
-    {onpointermove}
-    {onpointerup}
-    onresize={dibujar}
-  />
+  <CanvasJuego bind:cssWidth bind:cssHeight bind:canvas {onpointerdown} {onpointermove} {onpointerup} onresize={dibujar} />
 
   <div class="panel">
     <div class="status">
