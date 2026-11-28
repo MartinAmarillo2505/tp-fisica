@@ -1,4 +1,4 @@
-﻿<script lang="ts">
+<script lang="ts">
   import { onMount, untrack } from "svelte";
   import CanvasJuego from "./juego/CanvasJuego.svelte";
   import { Vec2D } from "./juego/posiciones";
@@ -23,6 +23,7 @@
   let cssHeight = $state(0);
 
   let g = $state(9.8);
+  let multiplicadorTiempo = $state(1);
   let estado = $state<EstadoSimulacion>("aiming");
   let tiempo = $state(0);
   let rapidez = $state(0);
@@ -37,12 +38,14 @@
   function tomarMuestra(forzar = false) {
     const ultima = muestras[muestras.length - 1];
     if (!forzar && ultima && simulacion.tiempo - ultima.t < INTERVALO_MUESTRA) return;
+
     const muestra: Muestra = {
       t: simulacion.tiempo,
       posicion: simulacion.proyectil.posicion.clone(),
       velocidad: simulacion.proyectil.velocidad.clone(),
       aceleracion: simulacion.obtenerAceleracion(),
     };
+
     muestras = [...muestras, muestra];
     if (muestras.length > MAX_MUESTRAS) muestras.shift();
   }
@@ -65,10 +68,13 @@
   function obtenerPuntoMundo(clientX: number, clientY: number) {
     if (!canvas || !cssWidth || !cssHeight) return null;
     const { left, top } = canvas.getBoundingClientRect();
+
     const x = clientX - left;
     const y = clientY - top;
+
     const marginPx = cssWidth * 0.04;
     const pxPerMeter = (cssWidth - marginPx * 2) / ANCHO_MUNDO;
+
     return new Vec2D(x - marginPx, cssHeight - y - marginPx).multiplicar(1 / pxPerMeter);
   }
 
@@ -101,11 +107,16 @@
     });
   });
 
+  $effect(() => {
+    simulacion.establecerVelocidadTiempo(multiplicadorTiempo);
+  });
+
   function onpointerdown(e: PointerEvent) {
     const world = obtenerPuntoMundo(e.clientX, e.clientY);
     if (!canvas || !world || simulacion.estado !== "aiming") return;
     const grabRadius = Math.max(simulacion.proyectil.r * 3.2, 1.2);
     if (world.distanciaAlCuadrado(simulacion.proyectil.posicion) > grabRadius * grabRadius) return;
+
     apuntando = true;
     pointerId = e.pointerId;
     tiroApuntado = world.clone();
@@ -151,7 +162,9 @@
     const dt = Math.min(DT_MAX_CUADRO, (timestamp - lastTimestamp) / 1000);
     lastTimestamp = timestamp;
     simulacion.tick(dt);
-    if (simulacion.estado === "flying" || simulacion.estado === "hit" || simulacion.estado === "miss") tomarMuestra();
+    if (simulacion.estado === "flying" || simulacion.estado === "hit" || simulacion.estado === "miss") {
+      tomarMuestra();
+    }
     sincronizar();
     dibujar();
     animationFrame = requestAnimationFrame(loop);
@@ -176,7 +189,15 @@
 </script>
 
 <div class="juego">
-  <CanvasJuego bind:cssWidth bind:cssHeight bind:canvas {onpointerdown} {onpointermove} {onpointerup} onresize={dibujar} />
+  <CanvasJuego
+    bind:cssWidth
+    bind:cssHeight
+    bind:canvas
+    {onpointerdown}
+    {onpointermove}
+    {onpointerup}
+    onresize={dibujar}
+  />
 
   <div class="panel">
     <div class="status">
@@ -188,6 +209,11 @@
       <label class="control">
         <span>Gravedad g: {g.toFixed(1)} m/s²</span>
         <input type="range" min="0" max="20" step="0.1" bind:value={g} />
+      </label>
+
+      <label class="control">
+        <span>Velocidad simulación: {multiplicadorTiempo.toFixed(2)}x</span>
+        <input type="range" min="0.25" max="4" step="0.25" bind:value={multiplicadorTiempo} />
       </label>
     </div>
 
@@ -201,10 +227,53 @@
 </div>
 
 <style>
-  .juego { width: min(100%, 980px); margin: 0 auto; display: grid; gap: 12px; }
-  .panel { display: grid; gap: 10px; padding: 12px; border: 1px solid #cdcdcd; border-radius: 5px; }
-  .status { display: flex; flex-wrap: wrap; gap: 10px; }
-  .controls { display: flex; flex-direction: column; gap: 10px; }
-  .control { display: flex; flex-direction: column; gap: 6px; text-align: left; }
-  .buttons { display: flex; gap: 10px; flex-wrap: wrap; }
+  .juego {
+    width: min(100%, 980px);
+    margin: 0 auto;
+    display: grid;
+    gap: 12px;
+  }
+
+  .panel {
+    display: grid;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid #cdcdcd;
+    border-radius: 5px;
+  }
+
+  .status {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .control {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+  }
+
+  @media (min-width: 720px) {
+    .controls {
+      flex-direction: row;
+    }
+
+    .control {
+      flex: 1;
+    }
+  }
+
+  .buttons {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
 </style>
