@@ -1,5 +1,5 @@
 import { ANCHO_MUNDO, ALTURA_SUELO, Simulacion } from "./simulacion";
-import { Vec2D } from "./posiciones";
+import { Vec2D } from "./ecuaciones";
 import type { Entidad } from "./types";
 
 export const COLORES_LIENZO = {

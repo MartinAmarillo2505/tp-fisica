@@ -1,4 +1,4 @@
-import { Vec2D } from "./posiciones";
+import { Vec2D } from "./ecuaciones";
 import { ecuacionCinematica, ecuacionVelocidadInstantanea } from "./ecuaciones";
 
 export class Entidad {

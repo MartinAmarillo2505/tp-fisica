@@ -1,7 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import CanvasJuego from "./juego/CanvasJuego.svelte";
-  import { Vec2D } from "./juego/posiciones";
+  import { Vec2D } from "./juego/ecuaciones";
   import { renderizarSimulacion } from "./juego/render";
   import { ANCHO_MUNDO, DT_MAX_CUADRO, Simulacion, type EstadoSimulacion } from "./juego/simulacion";
   import type { Muestra } from "./juego/types";

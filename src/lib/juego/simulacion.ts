@@ -1,4 +1,4 @@
-import { Vec2D } from "./posiciones";
+import { Vec2D } from "./ecuaciones";
 import { Entidad } from "./types";
 
 export type EstadoSimulacion = "aiming" | "flying" | "hit" | "miss" | "paused";
