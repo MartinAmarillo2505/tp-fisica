@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import CanvasJuego from "./juego/CanvasJuego.svelte";
+  import { obtenerDimensionesCss } from "./juego/coordinates";
   import { Vec2D } from "./simulador/ecuaciones";
   import { renderizarSimulacion } from "./juego/render";
   import { ANCHO_MUNDO, DT_MAX_CUADRO, Simulacion, type EstadoSimulacion } from "./simulador/simulacion";
@@ -23,8 +24,6 @@
   const simulacion = new Simulacion(9.8);
 
   let canvas = $state<HTMLCanvasElement | null>(null);
-  let cssWidth = $state(0);
-  let cssHeight = $state(0);
 
   let g = $state(9.8);
   let multiplicadorTiempo = $state(1);
@@ -443,7 +442,8 @@
   }
 
   function dibujar() {
-    if (!ctx || !cssWidth || !cssHeight) return;
+    if (!canvas || !ctx) return;
+    const { cssWidth, cssHeight } = obtenerDimensionesCss(canvas);
     const guia =
       apuntando && tiroApuntado && velocidadGuia
         ? {
@@ -455,11 +455,13 @@
   }
 
   function obtenerPuntoMundo(clientX: number, clientY: number) {
-    if (!canvas || !cssWidth || !cssHeight) return null;
-    const { left, top } = canvas.getBoundingClientRect();
+    if (!canvas) return null;
+    const rect = canvas.getBoundingClientRect();
+    const cssWidth = Math.max(1, rect.width);
+    const cssHeight = Math.max(1, rect.height);
 
-    const x = clientX - left;
-    const y = clientY - top;
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
 
     const marginPx = cssWidth * 0.04;
     const pxPerMeter = (cssWidth - marginPx * 2) / ANCHO_MUNDO;
@@ -673,15 +675,7 @@
 </script>
 
 <div class="juego">
-  <CanvasJuego
-    bind:cssWidth
-    bind:cssHeight
-    bind:canvas
-    {onpointerdown}
-    {onpointermove}
-    {onpointerup}
-    onresize={dibujar}
-  />
+  <CanvasJuego bind:canvas {onpointerdown} {onpointermove} {onpointerup} />
 
   <div class="panel">
     <div class="status">

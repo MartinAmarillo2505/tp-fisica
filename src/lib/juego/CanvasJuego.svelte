@@ -3,20 +3,14 @@
   import { redimensionarCanvas } from "./coordinates";
 
   type Props = {
-    cssWidth?: number;
-    cssHeight?: number;
     canvas?: HTMLCanvasElement | null;
-    onresize?: (cssWidth: number, cssHeight: number) => void;
     onpointerdown?: (e: PointerEvent) => void;
     onpointermove?: (e: PointerEvent) => void;
     onpointerup?: (e: PointerEvent) => void;
   };
 
   let {
-    cssWidth = $bindable(0),
-    cssHeight = $bindable(0),
     canvas = $bindable<HTMLCanvasElement | null>(null),
-    onresize,
     onpointerdown,
     onpointermove,
     onpointerup,
@@ -27,10 +21,7 @@
 
   function alRedimensionar() {
     if (!canvas || !ctx) return;
-    const tamano = redimensionarCanvas(canvas, ctx);
-    cssWidth = tamano.cssWidth;
-    cssHeight = tamano.cssHeight;
-    onresize?.(cssWidth, cssHeight);
+    redimensionarCanvas(canvas, ctx);
   }
 
   onMount(() => {
