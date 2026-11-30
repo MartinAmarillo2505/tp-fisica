@@ -1,6 +1,6 @@
-import { ANCHO_MUNDO, ALTURA_SUELO, Simulacion } from "./simulacion";
-import { Vec2D } from "./ecuaciones";
-import type { Entidad } from "./types";
+import { ANCHO_MUNDO, ALTURA_SUELO, Simulacion } from "../simulador/simulacion";
+import { Vec2D } from "../simulador/ecuaciones";
+import type { Entidad } from "../simulador/types";
 
 export const COLORES_LIENZO = {
   cielo: "#a6eef3",

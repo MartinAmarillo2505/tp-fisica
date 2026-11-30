@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import CanvasJuego from "./juego/CanvasJuego.svelte";
-  import { Vec2D } from "./juego/ecuaciones";
+  import { Vec2D } from "./simulador/ecuaciones";
   import { renderizarSimulacion } from "./juego/render";
-  import { ANCHO_MUNDO, DT_MAX_CUADRO, Simulacion, type EstadoSimulacion } from "./juego/simulacion";
-  import type { Muestra } from "./juego/types";
+  import { ANCHO_MUNDO, DT_MAX_CUADRO, Simulacion, type EstadoSimulacion } from "./simulador/simulacion";
+  import type { Muestra } from "./simulador/types";
 
   const INTERVALO_MUESTRA = 1 / 30;
   const MAX_MUESTRAS = 1200;

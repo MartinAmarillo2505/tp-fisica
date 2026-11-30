@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ecuacionCinematica, ecuacionVelocidadInstantanea, Vec2D } from "../src/lib/juego/ecuaciones";
-import { ALTURA_SUELO, ANCHO_MUNDO, Simulacion } from "../src/lib/juego/simulacion";
+import { ecuacionCinematica, ecuacionVelocidadInstantanea, Vec2D } from "../src/lib/simulador/ecuaciones";
+import { ALTURA_SUELO, ANCHO_MUNDO, Simulacion } from "../src/lib/simulador/simulacion";
 
 describe("Ecuaciones cinemáticas y casos de falla", () => {
   it("calcula posición y velocidad en caída libre con gravedad positiva", () => {

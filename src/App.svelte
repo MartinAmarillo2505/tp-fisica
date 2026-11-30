@@ -1,7 +1,7 @@
 <script lang="ts">
   import Juego from "./lib/Juego.svelte";
   import GraficoTemporal from "./lib/graficos/GraficoTemporal.svelte";
-  import type { Muestra } from "./lib/juego/types";
+  import type { Muestra } from "./lib/simulador/types";
 
   let muestras = $state<Muestra[]>([]);
   const datosY = $derived(muestras.map((s) => ({ x: s.t, y: s.posicion.y })));
