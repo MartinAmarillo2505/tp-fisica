@@ -643,8 +643,6 @@
           tomarMuestra();
         }
       }
-    } else if (simulacion.estado === "hit" || simulacion.estado === "miss") {
-      tomarMuestra(true);
     }
 
     sincronizar();
