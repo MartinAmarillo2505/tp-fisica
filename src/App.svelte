@@ -4,9 +4,12 @@
   import type { Muestra } from "./lib/juego/types";
 
   let muestras = $state<Muestra[]>([]);
-  const datosVx = $derived(muestras.map((s) => ({ x: s.t, y: s.velocidad.x })));
+  const datosY = $derived(muestras.map((s) => ({ x: s.t, y: s.posicion.y })));
   const datosVy = $derived(muestras.map((s) => ({ x: s.t, y: s.velocidad.y })));
   const datosAy = $derived(muestras.map((s) => ({ x: s.t, y: s.aceleracion.y })));
+  const datosX = $derived(muestras.map((s) => ({ x: s.t, y: s.posicion.x })));
+  const datosVx = $derived(muestras.map((s) => ({ x: s.t, y: s.velocidad.x })));
+  
 </script>
 
 <main>
@@ -15,9 +18,11 @@
   </section>
 
   <section class="charts">
-    <GraficoTemporal title="Velocidad en x vs tiempo" unit="vx (m/s)" color="#1971c2" data={datosVx} />
-    <GraficoTemporal title="Velocidad en y vs tiempo" unit="vy (m/s)" color="#e8590c" data={datosVy} />
-    <GraficoTemporal title="Aceleración en y vs tiempo" unit="ay (m/s²)" color="#2f9e44" data={datosAy} />
+    <GraficoTemporal title="Pos(x) vs tiempo(s)" unit="x (m)" color="#0c8599" data={datosX} />
+    <GraficoTemporal title="Pos(y) vs tiempo(s)" unit="y (m)" color="#7048e8" data={datosY} />
+    <GraficoTemporal title="Vel(x) vs tiempo(s)" unit="vx (m/s)" color="#1971c2" data={datosVx} />
+    <GraficoTemporal title="Vel(y) vs tiempo(s)" unit="vy (m/s)" color="#e8590c" data={datosVy} />
+    <GraficoTemporal title="Aceleracion(y) vs tiempo(S)" unit="ay (m/s²)" color="#2f9e44" data={datosAy} />
   </section>
 </main>
 
