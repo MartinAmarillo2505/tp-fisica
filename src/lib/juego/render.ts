@@ -15,6 +15,8 @@ export const COLORES_LIENZO = {
   puntoGuia: "rgba(59, 59, 59, 0.35)",
   texto: "#000000",
   fondoEtiqueta: "rgba(255,255,255,0.88)",
+  regla: "rgba(35, 35, 35, 0.7)",
+  reglaSuave: "rgba(35, 35, 35, 0.35)",
 } as const;
 
 const TRAZO = {
@@ -23,6 +25,15 @@ const TRAZO = {
   anchoGuia: 3,
   radioPuntoGuia: 2,
   fuente: "12px sans-serif",
+  fuenteRegla: "10px sans-serif",
+} as const;
+
+const REGLA = {
+  pasoMenor: 1,
+  pasoMayor: 5,
+  largoMenor: 4,
+  largoMayor: 8,
+  separacionTexto: 3,
 } as const;
 
 const GUIA = {
@@ -65,11 +76,78 @@ export function renderizarSimulacion(
 
   dibujarFondo(ctx, cssWidth, cssHeight);
   dibujarSuelo(ctx, cssWidth, cssHeight);
+  dibujarReglas(ctx, cssWidth, cssHeight);
   dibujarTrayectoria(ctx, sim, cssWidth, cssHeight);
   dibujarEntidad(ctx, sim.objetivo, COLORES_LIENZO.objetivo, COLORES_LIENZO.bordeObjetivo, cssWidth, cssHeight);
   if (guia) dibujarGuiaApuntado(ctx, sim, cssWidth, cssHeight, guia.tiro, guia.velocidad);
   dibujarEntidad(ctx, sim.proyectil, COLORES_LIENZO.proyectil, COLORES_LIENZO.bordeProyectil, cssWidth, cssHeight);
   dibujarEtiquetaVelocidad(ctx, sim, cssWidth, cssHeight);
+}
+
+function dibujarReglas(ctx: CanvasRenderingContext2D, cssWidth: number, cssHeight: number) {
+  const { marginPx, pxPerMeter } = escala(cssWidth);
+  if (pxPerMeter <= 0) return;
+
+  const origen = aPantalla(new Vec2D(0, ALTURA_SUELO), cssWidth, cssHeight);
+  const maxYMetros = Math.max(0, Math.floor((origen.y - marginPx * 0.5) / pxPerMeter));
+
+  ctx.save();
+  ctx.font = TRAZO.fuenteRegla;
+  ctx.lineWidth = 1;
+
+  // Regla horizontal sobre el borde del suelo (eje x)
+  ctx.strokeStyle = COLORES_LIENZO.regla;
+  ctx.beginPath();
+  ctx.moveTo(origen.x, origen.y);
+  ctx.lineTo(origen.x + ANCHO_MUNDO * pxPerMeter, origen.y);
+  ctx.stroke();
+
+  for (let x = 0; x <= ANCHO_MUNDO; x += REGLA.pasoMenor) {
+    const px = origen.x + x * pxPerMeter;
+    const esMayor = x % REGLA.pasoMayor === 0;
+    const largo = esMayor ? REGLA.largoMayor : REGLA.largoMenor;
+
+    ctx.strokeStyle = esMayor ? COLORES_LIENZO.regla : COLORES_LIENZO.reglaSuave;
+    ctx.beginPath();
+    ctx.moveTo(px, origen.y);
+    ctx.lineTo(px, origen.y - largo);
+    ctx.stroke();
+
+    if (esMayor) {
+      ctx.fillStyle = COLORES_LIENZO.regla;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(`${x} m`, px, origen.y - largo - REGLA.separacionTexto);
+    }
+  }
+
+  // Regla vertical en el borde izquierdo (eje y)
+  ctx.strokeStyle = COLORES_LIENZO.regla;
+  ctx.beginPath();
+  ctx.moveTo(origen.x, origen.y);
+  ctx.lineTo(origen.x, origen.y - maxYMetros * pxPerMeter);
+  ctx.stroke();
+
+  for (let y = 0; y <= maxYMetros; y += REGLA.pasoMenor) {
+    const py = origen.y - y * pxPerMeter;
+    const esMayor = y % REGLA.pasoMayor === 0;
+    const largo = esMayor ? REGLA.largoMayor : REGLA.largoMenor;
+
+    ctx.strokeStyle = esMayor ? COLORES_LIENZO.regla : COLORES_LIENZO.reglaSuave;
+    ctx.beginPath();
+    ctx.moveTo(origen.x, py);
+    ctx.lineTo(origen.x + largo, py);
+    ctx.stroke();
+
+    if (esMayor && y > 0) {
+      ctx.fillStyle = COLORES_LIENZO.regla;
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(`${y} m`, origen.x + largo + REGLA.separacionTexto, py);
+    }
+  }
+
+  ctx.restore();
 }
 
 function dibujarFondo(ctx: CanvasRenderingContext2D, cssWidth: number, cssHeight: number) {
