@@ -118,9 +118,7 @@
     }
 
     const x0 = ancla.x;
-    const y0 = usarAlturaSlider
-      ? clamp(alturaSlider, 0, ALTURA_MAXIMA_PERMITIDA)
-      : Math.max(0, ancla.y);
+    const y0 = usarAlturaSlider ? clamp(alturaSlider, 0, ALTURA_MAXIMA_PERMITIDA) : Math.max(0, ancla.y);
 
     // Caso A: Velocidad inicial + Distancia de llegada (sin ángulo fijo) -> calcula ángulo
     if (usarVelocidadSlider && usarDistanciaSlider && !usarAnguloSlider) {
@@ -148,9 +146,7 @@
       }
 
       const uActual = Math.tan((anguloGrados * Math.PI) / 180);
-      const candidatosOrdenados = [...candidatos].sort(
-        (a, b) => Math.abs(a - uActual) - Math.abs(b - uActual),
-      );
+      const candidatosOrdenados = [...candidatos].sort((a, b) => Math.abs(a - uActual) - Math.abs(b - uActual));
 
       for (const uElegido of candidatosOrdenados) {
         const radElegido = Math.atan(uElegido);
@@ -197,7 +193,15 @@
         return { ok: false, motivo: `Altura máxima (${yMax.toFixed(1)} m) supera ${ALTURA_MAXIMA_PERMITIDA} m` };
       }
       const tVuelo = usarTiempoSlider ? tiempoSlider : dx / vx;
-      return { ok: true, velocidad: new Vec2D(vx, vy), v0, anguloDeg: anguloGrados, xLlegada: distanciaLlegada, yMax, tVuelo };
+      return {
+        ok: true,
+        velocidad: new Vec2D(vx, vy),
+        v0,
+        anguloDeg: anguloGrados,
+        xLlegada: distanciaLlegada,
+        yMax,
+        tVuelo,
+      };
     }
 
     // Caso C: 1 o más parámetros activos (incluye Ángulo + Velocidad, solo Velocidad, solo Ángulo, solo Altura, solo Tiempo, solo Distancia)
@@ -540,7 +544,11 @@
   });
 
   $effect(() => {
-    if ((usarVelocidadSlider || usarAnguloSlider || usarDistanciaSlider || usarTiempoSlider) && apuntando && tiroApuntado) {
+    if (
+      (usarVelocidadSlider || usarAnguloSlider || usarDistanciaSlider || usarTiempoSlider) &&
+      apuntando &&
+      tiroApuntado
+    ) {
       velocidadInicialSlider;
       anguloGrados;
       distanciaLlegada;
@@ -736,14 +744,7 @@
           </label>
         </div>
         <div class="input-pair">
-          <input
-            type="range"
-            min="-85"
-            max="85"
-            step="1"
-            bind:value={anguloGrados}
-            disabled={!usarAnguloSlider}
-          />
+          <input type="range" min="-85" max="85" step="1" bind:value={anguloGrados} disabled={!usarAnguloSlider} />
           <input
             type="number"
             class="num-input"
@@ -849,9 +850,7 @@
     </div>
 
     <div class="buttons">
-      <button type="button" onclick={dispararPorCombinacion} disabled={!puedeDisparar}>
-        Disparar (Espacio)
-      </button>
+      <button type="button" onclick={dispararPorCombinacion} disabled={!puedeDisparar}> Disparar (Espacio) </button>
       <button type="button" onclick={reiniciarSimulacion}>Reiniciar</button>
       <button type="button" onclick={alternarPausa} disabled={estado !== "flying" && estado !== "paused"}>
         {estado === "paused" ? "Reanudar" : "Pausar"}

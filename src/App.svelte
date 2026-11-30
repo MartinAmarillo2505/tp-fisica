@@ -9,7 +9,6 @@
   const datosAy = $derived(muestras.map((s) => ({ x: s.t, y: s.aceleracion.y })));
   const datosX = $derived(muestras.map((s) => ({ x: s.t, y: s.posicion.x })));
   const datosVx = $derived(muestras.map((s) => ({ x: s.t, y: s.velocidad.x })));
-  
 </script>
 
 <main>

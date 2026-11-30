@@ -26,7 +26,7 @@ export class Simulacion {
   constructor(g = 9.8) {
     this.g = g;
     this.proyectil = new Entidad(new Vec2D(25, -0.2), new Vec2D(0, 0), 0.32);
-    this.objetivo = new Entidad(new Vec2D(0 , 0.1), new Vec2D(0, 0), 0.45);
+    this.objetivo = new Entidad(new Vec2D(0, 0.1), new Vec2D(0, 0), 0.45);
     this.trayectoria = this.calcularTrayectoria(this.proyectil.velocidad);
   }
 
@@ -93,7 +93,7 @@ export class Simulacion {
   reiniciar() {
     this.estado = "aiming";
     this.tiempo = 0;
-    this.proyectil.posicion = new Vec2D(0 , 0.1);
+    this.proyectil.posicion = new Vec2D(0, 0.1);
     this.proyectil.velocidad = new Vec2D(0, 0);
     this.objetivo.posicion = new Vec2D(25, -0.2);
     this.objetivo.velocidad = new Vec2D(0, 0);
