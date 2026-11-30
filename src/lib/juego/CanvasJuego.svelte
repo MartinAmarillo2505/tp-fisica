@@ -25,38 +25,34 @@
   let wrapper = $state<HTMLDivElement | null>(null);
   const ctx = $derived(canvas?.getContext("2d") ?? null);
 
-  onMount(() => {
-    if (!canvas || !wrapper || !ctx) return;
-    const size = redimensionarCanvas(canvas, ctx);
-    cssWidth = size.cssWidth;
-    cssHeight = size.cssHeight;
+  function alRedimensionar() {
+    if (!canvas || !ctx) return;
+    const tamano = redimensionarCanvas(canvas, ctx);
+    cssWidth = tamano.cssWidth;
+    cssHeight = tamano.cssHeight;
     onresize?.(cssWidth, cssHeight);
+  }
 
-    const alRedimensionar = () => {
-      if (!canvas || !ctx) return;
-      const tamano = redimensionarCanvas(canvas, ctx);
-      cssWidth = tamano.cssWidth;
-      cssHeight = tamano.cssHeight;
-      onresize?.(cssWidth, cssHeight);
-    };
+  onMount(() => {
+    if (!canvas || !wrapper) return;
+
+    alRedimensionar();
 
     let consultaDpr = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
     const alCambiarDpr = () => {
-      alRedimensionar();
       consultaDpr.removeEventListener("change", alCambiarDpr);
       consultaDpr = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
       consultaDpr.addEventListener("change", alCambiarDpr);
+      alRedimensionar();
     };
     consultaDpr.addEventListener("change", alCambiarDpr);
 
     const ro = new ResizeObserver(alRedimensionar);
     ro.observe(wrapper);
-    window.addEventListener("resize", alRedimensionar, { passive: true });
 
     return () => {
       ro.disconnect();
       consultaDpr.removeEventListener("change", alCambiarDpr);
-      window.removeEventListener("resize", alRedimensionar);
     };
   });
 </script>
