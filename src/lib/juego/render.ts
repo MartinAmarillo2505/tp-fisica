@@ -37,10 +37,6 @@ const REGLA = {
 } as const;
 
 const GUIA = {
-  factorEscalaVelocidad: 20,
-  factorVelocidad: 0.18,
-  pasoMuestreo: 0.02,
-  tiempoFallback: 2,
   margenMundo: 3,
   distanciaEntrePuntos: 1,
   offsetTextoX: 10,
