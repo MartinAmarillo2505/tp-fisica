@@ -1,5 +1,4 @@
-import { Vec2D } from "./ecuaciones";
-import { ecuacionCinematica, ecuacionVelocidadInstantanea } from "./ecuaciones";
+import { Vec2D, ecuacionCinematica, ecuacionVelocidadInstantanea } from "./ecuaciones";
 
 export class Entidad {
   constructor(
@@ -23,11 +22,4 @@ export class Entidad {
   public colisionaCon(entidad: Entidad) {
     return this.posicion.distancia(entidad.posicion) <= this.r + entidad.r;
   }
-}
-
-export interface Muestra {
-  t: number;
-  posicion: Vec2D;
-  velocidad: Vec2D;
-  aceleracion: Vec2D;
 }

@@ -2,13 +2,11 @@
   import { onMount, untrack } from "svelte";
   import CanvasJuego from "./juego/CanvasJuego.svelte";
   import { obtenerDimensionesCss } from "./juego/coordinates";
-  import { Vec2D } from "./simulador/ecuaciones";
   import { renderizarSimulacion } from "./juego/render";
+  import { agregarMuestra, type Muestra } from "./juego/telemetria";
+  import { Vec2D } from "./simulador/ecuaciones";
   import { ANCHO_MUNDO, DT_MAX_CUADRO, Simulacion, type EstadoSimulacion } from "./simulador/simulacion";
-  import type { Muestra } from "./simulador/types";
 
-  const INTERVALO_MUESTRA = 1 / 30;
-  const MAX_MUESTRAS = 1200;
   const VELOCIDAD_LANZAMIENTO_MAX = 28;
   const ESCALA_LANZAMIENTO = 0.18;
   const VELOCIDAD_LANZAMIENTO_MIN = 0.5;
@@ -307,8 +305,7 @@
     velocidadInicial = res.velocidad.clone();
     posicionInicial = ancla.clone();
     simulacion.lanzar(res.velocidad);
-    muestras = [];
-    tomarMuestra(true);
+    muestras = agregarMuestra([], simulacion, true);
     sincronizar();
     dibujar();
   }
@@ -420,21 +417,6 @@
     return r0.x + v0.x * tVuelo;
   });
 
-  function tomarMuestra(forzar = false) {
-    const ultima = muestras[muestras.length - 1];
-    if (!forzar && ultima && simulacion.tiempo - ultima.t < INTERVALO_MUESTRA) return;
-
-    const muestra: Muestra = {
-      t: simulacion.tiempo,
-      posicion: simulacion.proyectil.posicion.clone(),
-      velocidad: simulacion.proyectil.velocidad.clone(),
-      aceleracion: simulacion.obtenerAceleracion(),
-    };
-
-    muestras = [...muestras, muestra];
-    if (muestras.length > MAX_MUESTRAS) muestras.shift();
-  }
-
   function sincronizar() {
     estado = simulacion.estado;
     tiempo = simulacion.tiempo;
@@ -537,7 +519,7 @@
         simulacion.tiempo = tiempoSlider;
         simulacion.pausar();
         untrack(() => {
-          tomarMuestra(true);
+          muestras = agregarMuestra(muestras, simulacion, true);
           sincronizar();
           dibujar();
         });
@@ -602,8 +584,7 @@
       distanciaCalculada = null;
       posicionInicial = ancla.clone();
       simulacion.lanzar(velocidad);
-      muestras = [];
-      tomarMuestra(true);
+      muestras = agregarMuestra([], simulacion, true);
     }
     tiroApuntado = null;
     sincronizar();
@@ -620,7 +601,7 @@
         if (simulacion.tiempo >= tiempoSlider) {
           simulacion.tiempo = tiempoSlider;
           simulacion.pausar();
-          tomarMuestra(true);
+          muestras = agregarMuestra(muestras, simulacion, true);
         } else {
           const dtEfectivo = dt * simulacion.velocidadTiempo;
           if (simulacion.tiempo + dtEfectivo >= tiempoSlider) {
@@ -631,16 +612,16 @@
             simulacion.tick(dtRestanteReal);
             simulacion.tiempo = tiempoSlider;
             simulacion.pausar();
-            tomarMuestra(true);
+            muestras = agregarMuestra(muestras, simulacion, true);
           } else {
             simulacion.tick(dt);
-            tomarMuestra();
+            muestras = agregarMuestra(muestras, simulacion);
           }
         }
       } else {
         simulacion.tick(dt);
         if (simulacion.estado === "flying" || simulacion.estado === "hit" || simulacion.estado === "miss") {
-          tomarMuestra();
+          muestras = agregarMuestra(muestras, simulacion);
         }
       }
     }
