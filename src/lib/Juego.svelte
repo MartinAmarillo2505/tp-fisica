@@ -18,7 +18,7 @@
   import { ANCHO_MUNDO, DT_MAX_CUADRO, Simulacion, type EstadoSimulacion } from "./simulador/simulacion";
 
   const VELOCIDAD_LANZAMIENTO_MIN = 0.5;
-  const ESCALA_LANZAMIENTO = 0.18;
+  const VELOCIDAD_LANZAMIENTO_POR_METRO = 3.6;
 
   type Props = { muestras?: Muestra[] };
 
@@ -303,7 +303,7 @@
   }
 
   function calcularVelocidadLanzamiento(anchor: Vec2D, pull: Vec2D) {
-    const delta = anchor.restar(pull).multiplicar(ESCALA_LANZAMIENTO * 20);
+    const delta = anchor.restar(pull).multiplicar(VELOCIDAD_LANZAMIENTO_POR_METRO);
     const speed = delta.magnitud();
     if (speed <= VELOCIDAD_LANZAMIENTO_MAX) return { velocidad: delta, speed };
     const velocidad = delta.multiplicar(VELOCIDAD_LANZAMIENTO_MAX / speed);
@@ -379,17 +379,7 @@
   });
 
   $effect(() => {
-    if (
-      (usarVelocidadSlider || usarAnguloSlider || usarDistanciaSlider || usarTiempoSlider) &&
-      apuntando &&
-      tiroApuntado
-    ) {
-      velocidadInicialSlider;
-      anguloGrados;
-      distanciaLlegada;
-      tiempoSlider;
-      untrack(() => dibujar());
-    }
+    if (velocidadGuia) untrack(() => dibujar());
   });
 
   function onpointerdown(e: PointerEvent) {
@@ -414,7 +404,7 @@
     if (!world) return;
     const ancla = simulacion.proyectil.posicion;
     const delta = world.restar(ancla);
-    const maxPull = VELOCIDAD_LANZAMIENTO_MAX / (ESCALA_LANZAMIENTO * 20);
+    const maxPull = VELOCIDAD_LANZAMIENTO_MAX / VELOCIDAD_LANZAMIENTO_POR_METRO;
     const dist = delta.magnitud();
     const limitado = dist > maxPull ? delta.multiplicar(maxPull / dist) : delta;
     tiroApuntado = ancla.sumar(limitado);
