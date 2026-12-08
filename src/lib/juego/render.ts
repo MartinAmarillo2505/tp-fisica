@@ -2,6 +2,8 @@ import { ANCHO_MUNDO, ALTURA_SUELO, Simulacion } from "../simulador/simulacion";
 import { Vec2D } from "../simulador/ecuaciones";
 import type { Entidad } from "../simulador/types";
 
+export const OFFSET_SUELO = 0.8;
+
 export const COLORES_LIENZO = {
   cielo: "#a6eef3",
   suelo: "#ddd2b7",
@@ -152,7 +154,7 @@ function dibujarFondo(ctx: CanvasRenderingContext2D, cssWidth: number, cssHeight
 }
 
 function dibujarSuelo(ctx: CanvasRenderingContext2D, cssWidth: number, cssHeight: number) {
-  const ground = aPantalla(new Vec2D(0, ALTURA_SUELO), cssWidth, cssHeight).y;
+  const ground = aPantalla(new Vec2D(0, ALTURA_SUELO - OFFSET_SUELO), cssWidth, cssHeight).y;
   ctx.fillStyle = COLORES_LIENZO.suelo;
   ctx.fillRect(0, ground, cssWidth, cssHeight - ground);
   ctx.strokeStyle = COLORES_LIENZO.bordeSuelo;
