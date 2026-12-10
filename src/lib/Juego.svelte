@@ -11,6 +11,7 @@
     VELOCIDAD_LANZAMIENTO_MAX,
     resolverCombinacionParametros,
     type ParametrosDisparo,
+    type ResultadoResolucion,
   } from "./simulador/disparo";
   import { ANCHO_MUNDO, DT_MAX_CUADRO, Simulacion, type EstadoSimulacion } from "./simulador/simulacion";
   import { calcularImpacto, calcularTope } from "./simulador/trayectoria";
@@ -116,15 +117,27 @@
     usarTiempo: usarTiempoSlider,
   });
 
-  const resolucionActual = $derived.by(() => {
+  type ResolucionDisparo = { exito: true; resultado: ResultadoResolucion } | { exito: false; motivo: string };
+
+  const resolucionDisparo = $derived.by((): ResolucionDisparo | null => {
     if (!combinacionValidaParaDisparo) return null;
-    return resolverCombinacionParametros(parametrosDisparo, simulacion.proyectil.posicion);
+    try {
+      return {
+        exito: true,
+        resultado: resolverCombinacionParametros(parametrosDisparo, simulacion.proyectil.posicion),
+      };
+    } catch (error) {
+      return { exito: false, motivo: error instanceof Error ? error.message : "No se pudo resolver el disparo" };
+    }
   });
+
+  const resolucionActual = $derived(resolucionDisparo?.exito ? resolucionDisparo.resultado : null);
+  const motivoResolucion = $derived(resolucionDisparo && !resolucionDisparo.exito ? resolucionDisparo.motivo : null);
 
   const puedeDisparar = $derived.by(() => {
     if (!combinacionValidaParaDisparo) return false;
     if (estado !== "aiming") return false;
-    return Boolean(resolucionActual && resolucionActual.ok);
+    return resolucionActual !== null;
   });
 
   function dispararPorCombinacion() {
@@ -136,8 +149,12 @@
     }
 
     const ancla = simulacion.proyectil.posicion;
-    const res = resolverCombinacionParametros(parametrosDisparo, ancla);
-    if (!res.ok) return;
+    let res: ResultadoResolucion;
+    try {
+      res = resolverCombinacionParametros(parametrosDisparo, ancla);
+    } catch {
+      return;
+    }
 
     if (usarAnguloSlider && usarDistanciaSlider && !usarVelocidadEfectiva) {
       velocidadInicialSlider = Number(Math.min(VELOCIDAD_LANZAMIENTO_MAX, res.v0).toFixed(1));
@@ -229,7 +246,7 @@
   const alturaMaxima = $derived.by(() => {
     const yActualMax = muestras.reduce((max, m) => Math.max(max, m.posicion.y), simulacion.proyectil.posicion.y);
 
-    if (resolucionActual && resolucionActual.ok && estado === "aiming") {
+    if (resolucionActual && estado === "aiming") {
       return resolucionActual.yMax;
     }
 
@@ -246,7 +263,7 @@
   });
 
   const distanciaLlegadaEstimada = $derived.by(() => {
-    if (resolucionActual && resolucionActual.ok && estado === "aiming") {
+    if (resolucionActual && estado === "aiming") {
       return resolucionActual.xLlegada;
     }
     if (distanciaCalculada !== null && estado !== "aiming") {
@@ -654,8 +671,8 @@
       <button type="button" onclick={alternarPausa} disabled={estado !== "flying" && estado !== "paused"}>
         {estado === "paused" ? "Reanudar" : "Pausar"}
       </button>
-      {#if combinacionValidaParaDisparo && resolucionActual && !resolucionActual.ok}
-        <span class="aviso">{resolucionActual.motivo}</span>
+      {#if motivoResolucion}
+        <span class="aviso">{motivoResolucion}</span>
       {/if}
     </div>
   </div>

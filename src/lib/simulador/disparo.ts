@@ -18,9 +18,14 @@ export type ParametrosDisparo = {
   usarTiempo: boolean;
 };
 
-export type ResultadoResolucion =
-  | { ok: true; velocidad: Vec2D; v0: number; anguloDeg: number; xLlegada: number; yMax: number; tVuelo: number }
-  | { ok: false; motivo: string };
+export type ResultadoResolucion = {
+  velocidad: Vec2D;
+  v0: number;
+  anguloDeg: number;
+  xLlegada: number;
+  yMax: number;
+  tVuelo: number;
+};
 
 export function calcularYMaxTeorica(y0: number, vy: number, gravedad: number) {
   if (gravedad <= 0 || vy <= 0) return Math.max(0, y0);
@@ -51,10 +56,10 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
   ].filter(Boolean).length;
 
   if (cantidadAplicados < 1) {
-    return { ok: false, motivo: "Marcá al menos 1 casilla 'Aplicar'" };
+    throw new Error("Marcá al menos 1 casilla 'Aplicar'");
   }
   if (g <= 0) {
-    return { ok: false, motivo: "Se requiere gravedad g > 0" };
+    throw new Error("Se requiere gravedad g > 0");
   }
 
   const x0 = ancla.x;
@@ -65,13 +70,13 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
     const v0 = Math.max(0.1, velocidadInicialSlider);
     const dx = distanciaLlegada - x0;
     if (dx <= 0.1) {
-      return { ok: false, motivo: "Distancia debe ser mayor a x₀" };
+      throw new Error("Distancia debe ser mayor a x₀");
     }
 
     const k = (g * dx * dx) / (2 * v0 * v0);
     const disc = dx * dx - 4 * k * (k - y0);
     if (disc < 0) {
-      return { ok: false, motivo: "Velocidad insuficiente para esa distancia" };
+      throw new Error("Velocidad insuficiente para esa distancia");
     }
 
     const sqrtDisc = Math.sqrt(disc);
@@ -79,48 +84,47 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
     const u2 = (dx - sqrtDisc) / (2 * k);
     const candidatos = [u1, u2].filter((u) => Number.isFinite(u));
     if (candidatos.length === 0) {
-      return { ok: false, motivo: "Ángulo no calculable" };
+      throw new Error("Ángulo no calculable");
     }
 
     const uActual = Math.tan((anguloGrados * Math.PI) / 180);
     const candidatosOrdenados = [...candidatos].sort((a, b) => Math.abs(a - uActual) - Math.abs(b - uActual));
 
     const uElegido = candidatosOrdenados[0];
-    if (uElegido === undefined) return { ok: false, motivo: "Ángulo no calculable" };
+    if (uElegido === undefined) throw new Error("Ángulo no calculable");
 
     const radElegido = Math.atan(uElegido);
     const anguloDeg = (radElegido * 180) / Math.PI;
     const velocidad = Vec2D.desdePolar(v0, radElegido);
     const yMax = calcularYMaxTeorica(y0, velocidad.y, g);
     const tVuelo = usarTiempoSlider ? tiempoSlider : velocidad.x !== 0 ? dx / velocidad.x : 0;
-    return { ok: true, velocidad, v0, anguloDeg, xLlegada: distanciaLlegada, yMax, tVuelo };
+    return { velocidad, v0, anguloDeg, xLlegada: distanciaLlegada, yMax, tVuelo };
   }
 
   // Caso B: Ángulo + Distancia de llegada (sin velocidad fija) -> calcula v0
   if (usarAnguloSlider && usarDistanciaSlider && !usarVelocidadSlider) {
     const dx = distanciaLlegada - x0;
     if (dx <= 0.1) {
-      return { ok: false, motivo: "Distancia debe ser mayor a x₀" };
+      throw new Error("Distancia debe ser mayor a x₀");
     }
     const rad = (anguloGrados * Math.PI) / 180;
     const cosT = Math.cos(rad);
     const tanT = Math.tan(rad);
     if (Math.abs(cosT) < 1e-4) {
-      return { ok: false, motivo: "Ángulo inválido para alcance horizontal" };
+      throw new Error("Ángulo inválido para alcance horizontal");
     }
     const denom = 2 * cosT * cosT * (dx * tanT + y0);
     if (denom <= 1e-6) {
-      return { ok: false, motivo: "No alcanza el suelo con ese ángulo y distancia" };
+      throw new Error("No alcanza el suelo con ese ángulo y distancia");
     }
     const v0 = Math.sqrt((g * dx * dx) / denom);
     if (!Number.isFinite(v0) || v0 <= 0) {
-      return { ok: false, motivo: "Sin solución física real" };
+      throw new Error("Sin solución física real");
     }
     const velocidad = Vec2D.desdePolar(v0, rad);
     const yMax = calcularYMaxTeorica(y0, velocidad.y, g);
     const tVuelo = usarTiempoSlider ? tiempoSlider : dx / velocidad.x;
     return {
-      ok: true,
       velocidad,
       v0,
       anguloDeg: anguloGrados,
@@ -138,11 +142,11 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
   if (usarDistanciaSlider) {
     const dx = distanciaLlegada - x0;
     if (dx <= 0.1) {
-      return { ok: false, motivo: "Distancia debe ser mayor a x₀" };
+      throw new Error("Distancia debe ser mayor a x₀");
     }
     const disc = Math.pow(velocidad.y, 2) + 2 * g * y0;
     if (disc < 0) {
-      return { ok: false, motivo: "Sin solución real" };
+      throw new Error("Sin solución real");
     }
     const tRef = usarTiempoSlider ? Math.max(0.1, tiempoSlider) : Math.max(0.15, (velocidad.y + Math.sqrt(disc)) / g);
     velocidad = new Vec2D(dx / tRef, velocidad.y);
@@ -153,14 +157,14 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
 
   const discSuelo = Math.pow(velocidad.y, 2) + 2 * g * y0;
   if (discSuelo < 0) {
-    return { ok: false, motivo: "Sin solución real" };
+    throw new Error("Sin solución real");
   }
   const tVuelo = usarTiempoSlider ? tiempoSlider : (velocidad.y + Math.sqrt(discSuelo)) / g;
   if (tVuelo <= 0) {
-    return { ok: false, motivo: "Tiempo de vuelo no positivo" };
+    throw new Error("Tiempo de vuelo no positivo");
   }
 
   const xLlegada = usarDistanciaSlider ? distanciaLlegada : x0 + velocidad.x * tVuelo;
 
-  return { ok: true, velocidad, v0: velocidad.magnitud(), anguloDeg, xLlegada, yMax, tVuelo };
+  return { velocidad, v0: velocidad.magnitud(), anguloDeg, xLlegada, yMax, tVuelo };
 }

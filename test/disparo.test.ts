@@ -25,19 +25,19 @@ function parametros(overrides: Partial<ParametrosDisparo> = {}): ParametrosDispa
 
 describe("resolverCombinacionParametros", () => {
   it("exige al menos un parámetro aplicado", () => {
-    const res = resolverCombinacionParametros(parametros({ usarVelocidad: false, usarAngulo: false }), new Vec2D(0, 0));
-    expect(res).toEqual({ ok: false, motivo: "Marcá al menos 1 casilla 'Aplicar'" });
+    expect(() =>
+      resolverCombinacionParametros(parametros({ usarVelocidad: false, usarAngulo: false }), new Vec2D(0, 0)),
+    ).toThrow("Marcá al menos 1 casilla 'Aplicar'");
   });
 
   it("rechaza gravedad no positiva", () => {
-    const res = resolverCombinacionParametros(parametros({ gravedad: 0 }), new Vec2D(0, 0));
-    expect(res.ok).toBe(false);
+    expect(() => resolverCombinacionParametros(parametros({ gravedad: 0 }), new Vec2D(0, 0))).toThrow(
+      "Se requiere gravedad g > 0",
+    );
   });
 
   it("resuelve velocidad y ángulo con vuelo parabólico", () => {
     const res = resolverCombinacionParametros(parametros(), new Vec2D(0, 0));
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
 
     const vx = 15 * Math.cos(Math.PI / 4);
     const vy = 15 * Math.sin(Math.PI / 4);
@@ -53,8 +53,6 @@ describe("resolverCombinacionParametros", () => {
       parametros({ usarAngulo: false, usarDistancia: true, distancia: 20 }),
       new Vec2D(0, 0),
     );
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
 
     const yFinal = res.velocidad.y * res.tVuelo - 0.5 * 10 * res.tVuelo ** 2;
     expect(res.xLlegada).toBe(20);
@@ -67,8 +65,6 @@ describe("resolverCombinacionParametros", () => {
       parametros({ usarVelocidad: false, usarDistancia: true, distancia: 20 }),
       new Vec2D(0, 0),
     );
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
 
     expect(res.v0).toBeCloseTo(Math.sqrt(200), 5);
     expect(res.xLlegada).toBe(20);
@@ -76,8 +72,6 @@ describe("resolverCombinacionParametros", () => {
 
   it("respeta el tiempo de vuelo aplicado", () => {
     const res = resolverCombinacionParametros(parametros({ angulo: 30, tiempo: 2, usarTiempo: true }), new Vec2D(0, 0));
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
 
     expect(res.tVuelo).toBe(2);
     expect(res.xLlegada).toBeCloseTo(15 * Math.cos(Math.PI / 6) * 2, 5);
@@ -88,22 +82,16 @@ describe("resolverCombinacionParametros", () => {
       parametros({ velocidad: 20, usarAngulo: false, usarDistancia: true, distancia: 31 }),
       new Vec2D(0, 0),
     );
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
     expect(res.xLlegada).toBe(31);
   });
 
   it("acepta alturas iniciales y máximas mayores al límite original", () => {
     const res = resolverCombinacionParametros(parametros({ usarAltura: true, altura: 20 }), new Vec2D(0, 0));
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
     expect(res.yMax).toBeGreaterThan(20);
   });
 
   it("considera la altura inicial cuando se aplica el slider de altura", () => {
     const res = resolverCombinacionParametros(parametros({ usarAltura: true, altura: 5 }), new Vec2D(0, 0));
-    expect(res.ok).toBe(true);
-    if (!res.ok) return;
     expect(res.yMax).toBeCloseTo(calcularYMaxTeorica(5, res.velocidad.y, 10), 5);
   });
 });
