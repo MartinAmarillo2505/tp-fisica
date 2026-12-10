@@ -90,8 +90,10 @@
     distanciaLlegada = Number(Math.max(0.5, Number.isFinite(raw) ? raw : 0.5).toFixed(2));
   }
 
+  const usarVelocidadEfectiva = $derived(usarVelocidadSlider && !usarDistanciaSlider);
+
   const cantidadAplicados = $derived(
-    (usarVelocidadSlider ? 1 : 0) +
+    (usarVelocidadEfectiva ? 1 : 0) +
       (usarAnguloSlider ? 1 : 0) +
       (usarDistanciaSlider ? 1 : 0) +
       (usarAlturaSlider ? 1 : 0) +
@@ -103,7 +105,7 @@
   const parametrosDisparo = $derived<ParametrosDisparo>({
     gravedad: g,
     velocidad: velocidadInicialSlider,
-    usarVelocidad: usarVelocidadSlider,
+    usarVelocidad: usarVelocidadEfectiva,
     angulo: anguloGrados,
     usarAngulo: usarAnguloSlider,
     distancia: distanciaLlegada,
@@ -137,11 +139,11 @@
     const res = resolverCombinacionParametros(parametrosDisparo, ancla);
     if (!res.ok) return;
 
-    if (usarAnguloSlider && usarDistanciaSlider && !usarVelocidadSlider) {
+    if (usarAnguloSlider && usarDistanciaSlider && !usarVelocidadEfectiva) {
       velocidadInicialSlider = Number(Math.min(VELOCIDAD_LANZAMIENTO_MAX, res.v0).toFixed(1));
-    } else if (usarAnguloSlider && usarVelocidadSlider) {
+    } else if (usarAnguloSlider && usarVelocidadEfectiva) {
       distanciaLlegada = Number(res.xLlegada.toFixed(2));
-    } else if (usarVelocidadSlider && usarDistanciaSlider && !usarAnguloSlider) {
+    } else if (usarVelocidadEfectiva && usarDistanciaSlider && !usarAnguloSlider) {
       anguloGrados = Number(res.anguloDeg.toFixed(1));
     }
 
@@ -165,7 +167,7 @@
   function calcularVelocidadConRestricciones(ancla: Vec2D, baseVelocidad: Vec2D) {
     let vel = baseVelocidad.clone();
 
-    if (usarVelocidadSlider) {
+    if (usarVelocidadEfectiva) {
       const magDeseada = Math.max(0, Math.min(VELOCIDAD_LANZAMIENTO_MAX, velocidadInicialSlider));
       const magActual = vel.magnitud();
       if (magActual > 0) {
@@ -515,7 +517,7 @@
         <div class="option-header">
           <span>Velocidad inicial (m/s)</span>
           <label class="checkbox-inline">
-            <input type="checkbox" bind:checked={usarVelocidadSlider} />
+            <input type="checkbox" bind:checked={usarVelocidadSlider} disabled={usarDistanciaSlider} />
             <span>Aplicar</span>
           </label>
         </div>
@@ -526,7 +528,7 @@
             max={VELOCIDAD_LANZAMIENTO_MAX}
             step="0.5"
             bind:value={velocidadInicialSlider}
-            disabled={!usarVelocidadSlider}
+            disabled={!usarVelocidadEfectiva}
           />
           <input
             type="number"
@@ -535,7 +537,7 @@
             max={VELOCIDAD_LANZAMIENTO_MAX}
             step="0.1"
             value={velocidadInicialSlider}
-            disabled={!usarVelocidadSlider}
+            disabled={!usarVelocidadEfectiva}
             onchange={(e) => actualizarVelocidadManual((e.currentTarget as HTMLInputElement).valueAsNumber)}
           />
         </div>
@@ -574,8 +576,16 @@
         </div>
         <div class="input-pair">
           <input
+            type="range"
+            min="0.5"
+            max={Math.max(100, distanciaLlegada)}
+            step="0.5"
+            bind:value={distanciaLlegada}
+            disabled={!usarDistanciaSlider}
+          />
+          <input
             type="number"
-            class="num-input input-unbounded"
+            class="num-input"
             min="0.5"
             step="0.1"
             value={distanciaLlegada}
@@ -587,16 +597,17 @@
 
       <div class="control">
         <div class="option-header">
-          <span>Altura y₀ (m)</span>
+          <span>Altura y0 (m)</span>
           <label class="checkbox-inline">
             <input type="checkbox" bind:checked={usarAlturaSlider} />
             <span>Aplicar</span>
           </label>
         </div>
         <div class="input-pair">
+          <input type="range" min="0" max="50" step="0.1" bind:value={alturaSlider} disabled={!usarAlturaSlider} />
           <input
             type="number"
-            class="num-input input-unbounded"
+            class="num-input"
             min="0"
             step="0.1"
             value={alturaSlider}
@@ -697,15 +708,11 @@
   }
 
   .num-input {
-    width: 74px;
+    width: 72px;
     padding: 4px 6px;
     border: 1px solid #bbb;
     border-radius: 4px;
     font-size: 0.9em;
-  }
-
-  .input-unbounded {
-    width: 110px;
   }
 
   .option-header {
