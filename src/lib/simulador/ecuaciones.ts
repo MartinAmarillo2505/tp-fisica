@@ -12,6 +12,10 @@ export class Vec2D {
     public y: number,
   ) {}
 
+  static desdePolar(magnitud: number, anguloRad: number) {
+    return new Vec2D(Math.cos(anguloRad) * magnitud, Math.sin(anguloRad) * magnitud);
+  }
+
   public sumar(v: Vec2D) {
     return new Vec2D(this.x + v.x, this.y + v.y);
   }
@@ -36,6 +40,14 @@ export class Vec2D {
 
   public magnitud() {
     return Math.hypot(this.x, this.y);
+  }
+
+  public anguloRad() {
+    return Math.atan2(this.y, this.x);
+  }
+
+  public anguloGrados() {
+    return (this.anguloRad() * 180) / Math.PI;
   }
 
   public clone() {

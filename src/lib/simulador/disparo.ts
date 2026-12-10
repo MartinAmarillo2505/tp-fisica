@@ -90,11 +90,10 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
 
     const radElegido = Math.atan(uElegido);
     const anguloDeg = (radElegido * 180) / Math.PI;
-    const vx = v0 * Math.cos(radElegido);
-    const vy = v0 * Math.sin(radElegido);
-    const yMax = calcularYMaxTeorica(y0, vy, g);
-    const tVuelo = usarTiempoSlider ? tiempoSlider : vx !== 0 ? dx / vx : 0;
-    return { ok: true, velocidad: new Vec2D(vx, vy), v0, anguloDeg, xLlegada: distanciaLlegada, yMax, tVuelo };
+    const velocidad = Vec2D.desdePolar(v0, radElegido);
+    const yMax = calcularYMaxTeorica(y0, velocidad.y, g);
+    const tVuelo = usarTiempoSlider ? tiempoSlider : velocidad.x !== 0 ? dx / velocidad.x : 0;
+    return { ok: true, velocidad, v0, anguloDeg, xLlegada: distanciaLlegada, yMax, tVuelo };
   }
 
   // Caso B: Ángulo + Distancia de llegada (sin velocidad fija) -> calcula v0
@@ -117,13 +116,12 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
     if (!Number.isFinite(v0) || v0 <= 0) {
       return { ok: false, motivo: "Sin solución física real" };
     }
-    const vx = v0 * cosT;
-    const vy = v0 * Math.sin(rad);
-    const yMax = calcularYMaxTeorica(y0, vy, g);
-    const tVuelo = usarTiempoSlider ? tiempoSlider : dx / vx;
+    const velocidad = Vec2D.desdePolar(v0, rad);
+    const yMax = calcularYMaxTeorica(y0, velocidad.y, g);
+    const tVuelo = usarTiempoSlider ? tiempoSlider : dx / velocidad.x;
     return {
       ok: true,
-      velocidad: new Vec2D(vx, vy),
+      velocidad,
       v0,
       anguloDeg: anguloGrados,
       xLlegada: distanciaLlegada,
@@ -135,36 +133,34 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
   // Caso C: 1 o más parámetros activos (incluye Ángulo + Velocidad, solo Velocidad, solo Ángulo, solo Altura, solo Tiempo, solo Distancia)
   const v0 = Math.max(0.1, velocidadInicialSlider);
   const rad = (anguloGrados * Math.PI) / 180;
-  let vx = v0 * Math.cos(rad);
-  const vy = v0 * Math.sin(rad);
+  let velocidad = Vec2D.desdePolar(v0, rad);
 
   if (usarDistanciaSlider) {
     const dx = distanciaLlegada - x0;
     if (dx <= 0.1) {
       return { ok: false, motivo: "Distancia debe ser mayor a x₀" };
     }
-    const disc = vy * vy + 2 * g * y0;
+    const disc = Math.pow(velocidad.y, 2) + 2 * g * y0;
     if (disc < 0) {
       return { ok: false, motivo: "Sin solución real" };
     }
-    const tRef = usarTiempoSlider ? Math.max(0.1, tiempoSlider) : Math.max(0.15, (vy + Math.sqrt(disc)) / g);
-    vx = dx / tRef;
+    const tRef = usarTiempoSlider ? Math.max(0.1, tiempoSlider) : Math.max(0.15, (velocidad.y + Math.sqrt(disc)) / g);
+    velocidad = new Vec2D(dx / tRef, velocidad.y);
   }
 
-  const velocidadMag = Math.hypot(vx, vy);
-  const anguloDeg = (Math.atan2(vy, vx) * 180) / Math.PI;
-  const yMax = calcularYMaxTeorica(y0, vy, g);
+  const anguloDeg = velocidad.anguloGrados();
+  const yMax = calcularYMaxTeorica(y0, velocidad.y, g);
 
-  const discSuelo = vy * vy + 2 * g * y0;
+  const discSuelo = Math.pow(velocidad.y, 2) + 2 * g * y0;
   if (discSuelo < 0) {
     return { ok: false, motivo: "Sin solución real" };
   }
-  const tVuelo = usarTiempoSlider ? tiempoSlider : (vy + Math.sqrt(discSuelo)) / g;
+  const tVuelo = usarTiempoSlider ? tiempoSlider : (velocidad.y + Math.sqrt(discSuelo)) / g;
   if (tVuelo <= 0) {
     return { ok: false, motivo: "Tiempo de vuelo no positivo" };
   }
 
-  const xLlegada = usarDistanciaSlider ? distanciaLlegada : x0 + vx * tVuelo;
+  const xLlegada = usarDistanciaSlider ? distanciaLlegada : x0 + velocidad.x * tVuelo;
 
-  return { ok: true, velocidad: new Vec2D(vx, vy), v0: velocidadMag, anguloDeg, xLlegada, yMax, tVuelo };
+  return { ok: true, velocidad, v0: velocidad.magnitud(), anguloDeg, xLlegada, yMax, tVuelo };
 }

@@ -174,14 +174,14 @@
         vel = vel.multiplicar(magDeseada / magActual);
       } else {
         const rad = ((usarAnguloSlider ? anguloGrados : 45) * Math.PI) / 180;
-        vel = new Vec2D(Math.cos(rad) * magDeseada, Math.sin(rad) * magDeseada);
+        vel = Vec2D.desdePolar(magDeseada, rad);
       }
     }
 
     if (usarAnguloSlider) {
       const mag = vel.magnitud();
       const rad = (anguloGrados * Math.PI) / 180;
-      vel = new Vec2D(Math.cos(rad) * mag, Math.sin(rad) * mag);
+      vel = Vec2D.desdePolar(mag, rad);
     }
 
     if (usarDistanciaSlider) {
@@ -218,10 +218,10 @@
 
   const anguloSalidaActual = $derived.by(() => {
     if (velocidadGuia) {
-      return (Math.atan2(velocidadGuia.velocidad.y, velocidadGuia.velocidad.x) * 180) / Math.PI;
+      return velocidadGuia.velocidad.anguloGrados();
     }
     if (velocidadInicial && (velocidadInicial.x !== 0 || velocidadInicial.y !== 0)) {
-      return (Math.atan2(velocidadInicial.y, velocidadInicial.x) * 180) / Math.PI;
+      return velocidadInicial.anguloGrados();
     }
     return usarAnguloSlider ? anguloGrados : null;
   });
