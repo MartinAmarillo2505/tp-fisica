@@ -1,5 +1,6 @@
 import { Vec2D } from "./ecuaciones";
 import { Entidad } from "./types";
+import { calcularImpacto, calcularTope, calcularTrayectoria } from "./trayectoria";
 
 export type EstadoSimulacion = "aiming" | "flying" | "hit" | "miss" | "paused";
 
@@ -8,7 +9,6 @@ export const ALTURA_SUELO = 0;
 export const DT_FIJO = 1 / 120;
 export const DT_MAX_CUADRO = 0.05;
 
-const PASO_TRAYECTORIA = 0.02;
 const INTERVALO_TRAYECTORIA = 1 / 30;
 
 export class Simulacion {
@@ -27,7 +27,7 @@ export class Simulacion {
     this.g = g;
     this.proyectil = new Entidad(new Vec2D(25, -0.2), new Vec2D(0, 0), 0.32);
     this.objetivo = new Entidad(new Vec2D(0, 0.1), new Vec2D(0, 0), 0.45);
-    this.trayectoria = this.calcularTrayectoria(this.proyectil.velocidad);
+    this.trayectoria = this.calcularTrayectoria(this.proyectil.velocidad).puntos;
   }
 
   obtenerAceleracion() {
@@ -54,23 +54,12 @@ export class Simulacion {
     this.velocidadTiempo = Math.max(0, multiplicador);
   }
 
-  calcularTrayectoria(velocidad: Vec2D, origen = this.proyectil.posicion) {
-    if (velocidad.magnitud() === 0) return [];
-    const puntos: Vec2D[] = [origen.clone()];
-    const aceleracion = this.obtenerAceleracion();
-    let anterior = origen.clone();
-    const proyectil = new Entidad(origen.clone(), velocidad, this.proyectil.r);
+  calcularTrayectoria(velocidad: Vec2D) {
+    const tope = calcularTope(this, velocidad);
+    const impacto = calcularImpacto(this, velocidad);
+    const puntos = calcularTrayectoria(this, velocidad);
 
-    for (let t = PASO_TRAYECTORIA; ; t += PASO_TRAYECTORIA) {
-      const punto = proyectil.calcularProximaPosicion(aceleracion, t);
-      if (punto.y < ALTURA_SUELO - proyectil.r || punto.x > ANCHO_MUNDO + 3 || punto.x < -3) break;
-      if (punto.distancia(anterior) >= 0.2) {
-        puntos.push(punto);
-        anterior = punto;
-      }
-    }
-
-    return puntos;
+    return { puntos, tope, impacto };
   }
 
   sincronizarTiempo() {

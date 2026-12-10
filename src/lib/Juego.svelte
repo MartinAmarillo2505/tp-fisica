@@ -11,11 +11,11 @@
     TIEMPO_MAX,
     TIEMPO_MIN,
     VELOCIDAD_LANZAMIENTO_MAX,
-    calcularYMaxTeorica,
     resolverCombinacionParametros,
     type ParametrosDisparo,
   } from "./simulador/disparo";
   import { ANCHO_MUNDO, DT_MAX_CUADRO, Simulacion, type EstadoSimulacion } from "./simulador/simulacion";
+  import { calcularImpacto, calcularTope } from "./simulador/trayectoria";
 
   const VELOCIDAD_LANZAMIENTO_MIN = 0.5;
   const VELOCIDAD_LANZAMIENTO_POR_METRO = 3.6;
@@ -235,14 +235,12 @@
     }
 
     if (velocidadGuia) {
-      const v0y = velocidadGuia.velocidad.y;
-      const y0 = simulacion.proyectil.posicion.y;
-      return g > 0 && v0y > 0 ? calcularYMaxTeorica(y0, v0y, g) : y0;
+      return simulacion.calcularTrayectoria(velocidadGuia.velocidad).tope.y;
     }
 
     if (velocidadInicial && posicionInicial && g > 0 && velocidadInicial.y > 0) {
-      const yMaxTeorica = calcularYMaxTeorica(posicionInicial.y, velocidadInicial.y, g);
-      return Math.max(yMaxTeorica, yActualMax);
+      const tope = calcularTope(simulacion, velocidadInicial, posicionInicial);
+      return Math.max(tope.y, yActualMax);
     }
 
     return yActualMax;
@@ -257,15 +255,15 @@
     }
     if (usarDistanciaSlider) return distanciaLlegada;
 
-    const r0 = posicionInicial ?? simulacion.proyectil.posicion;
-    const v0 = velocidadGuia?.velocidad ?? velocidadInicial;
-    if (!v0 || g <= 0) return null;
+    if (velocidadGuia) {
+      return simulacion.calcularTrayectoria(velocidadGuia.velocidad).impacto?.x ?? null;
+    }
 
-    const discriminante = v0.y * v0.y + 2 * g * r0.y;
-    if (discriminante < 0) return null;
-    const tVuelo = (v0.y + Math.sqrt(discriminante)) / g;
-    if (tVuelo <= 0) return null;
-    return r0.x + v0.x * tVuelo;
+    const v0 = velocidadInicial;
+    if (!v0) return null;
+
+    const origen = posicionInicial ?? simulacion.proyectil.posicion;
+    return calcularImpacto(simulacion, v0, origen)?.x ?? null;
   });
 
   function sincronizar() {

@@ -50,8 +50,20 @@ describe("Ecuaciones cinemáticas y casos de falla", () => {
 describe("Simulación: estados, colisiones y casos límite/falla", () => {
   it("no genera trayectoria si la velocidad inicial es nula (falla/borde v0 = 0)", () => {
     const sim = new Simulacion(9.8);
-    const puntos = sim.calcularTrayectoria(new Vec2D(0, 0));
+    const { puntos } = sim.calcularTrayectoria(new Vec2D(0, 0));
     expect(puntos).toEqual([]);
+  });
+
+  it("devuelve el tope y el impacto de la trayectoria", () => {
+    const sim = new Simulacion(10);
+    sim.proyectil.posicion = new Vec2D(0, 0);
+
+    const { tope, impacto } = sim.calcularTrayectoria(new Vec2D(10, 10));
+
+    expect(tope.x).toBeCloseTo(10, 5);
+    expect(tope.y).toBeCloseTo(5, 5);
+    expect(impacto?.x).toBeCloseTo(20, 5);
+    expect(impacto?.y).toBeCloseTo(ALTURA_SUELO, 5);
   });
 
   it("evita multiplicador de tiempo negativo clamping a 0", () => {

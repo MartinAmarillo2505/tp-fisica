@@ -212,12 +212,12 @@ function dibujarGuiaApuntado(
   ctx.lineTo(pull.x, pull.y);
   ctx.stroke();
 
-  const trayectoria = sim.calcularTrayectoria(velocidad, ancla);
+  const { puntos } = sim.calcularTrayectoria(velocidad);
 
   ctx.fillStyle = COLORES_LIENZO.puntoGuia;
   let distanciaAcumulada = 0;
   let anterior = ancla.clone();
-  for (const p of trayectoria.slice(1)) {
+  for (const p of puntos) {
     if (p.y < ALTURA_SUELO || p.x < -GUIA.margenMundo || p.x > ANCHO_MUNDO + GUIA.margenMundo) break;
     distanciaAcumulada += p.distancia(anterior);
     if (distanciaAcumulada >= GUIA.distanciaEntrePuntos) {
