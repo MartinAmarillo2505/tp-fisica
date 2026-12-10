@@ -3,6 +3,7 @@ import { Vec2D } from "../src/lib/simulador/ecuaciones";
 import {
   calcularYMaxTeorica,
   resolverCombinacionParametros,
+  resolverCuadratica,
   type ParametrosDisparo,
 } from "../src/lib/simulador/disparo";
 
@@ -22,6 +23,16 @@ function parametros(overrides: Partial<ParametrosDisparo> = {}): ParametrosDispa
     ...overrides,
   };
 }
+
+describe("resolverCuadratica", () => {
+  it("devuelve las dos raíces reales", () => {
+    expect(resolverCuadratica(1, -3, 2).sort((a, b) => a - b)).toEqual([1, 2]);
+  });
+
+  it("lanza error cuando no hay soluciones reales", () => {
+    expect(() => resolverCuadratica(1, 0, 1)).toThrow("Sin soluciones reales");
+  });
+});
 
 describe("resolverCombinacionParametros", () => {
   it("exige al menos un parámetro aplicado", () => {
