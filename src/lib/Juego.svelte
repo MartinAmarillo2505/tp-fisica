@@ -115,11 +115,11 @@
   type ResolucionDisparo = { exito: true; resultado: ResultadoResolucion } | { exito: false; motivo: string };
 
   const resolucionDisparo = $derived.by((): ResolucionDisparo | null => {
-    if (!combinacionValidaParaDisparo) return null;
+    if (!combinacionValidaParaDisparo || !posicionInicial) return null;
     try {
       return {
         exito: true,
-        resultado: resolverCombinacionParametros(parametrosDisparo, simulacion.proyectil.posicion),
+        resultado: resolverCombinacionParametros(parametrosDisparo, posicionInicial),
       };
     } catch (error) {
       return { exito: false, motivo: error instanceof Error ? error.message : "No se pudo resolver el disparo" };

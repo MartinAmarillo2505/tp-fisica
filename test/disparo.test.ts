@@ -105,6 +105,23 @@ describe("resolverCombinacionParametros", () => {
     });
   });
 
+  describe("punto de referencia del disparo", () => {
+    it("resuelve ángulo 45° y distancia 24 m desde el punto de lanzamiento", () => {
+      const res = resolverCombinacionParametros(
+        parametros({ velocidad: null, angulo: 45, distancia: 24 }),
+        new Vec2D(0, 0.1),
+      );
+
+      expect(res.xLlegada).toBe(24);
+    });
+
+    it("no resuelve si se usa el punto de impacto del tiro anterior como ancla", () => {
+      expect(() =>
+        resolverCombinacionParametros(parametros({ velocidad: null, angulo: 45, distancia: 24 }), new Vec2D(33.15, 0)),
+      ).toThrow("Distancia debe ser mayor a x₀");
+    });
+  });
+
   describe("caso parámetros libres", () => {
     it("resuelve velocidad y ángulo con vuelo parabólico", () => {
       const res = resolverCombinacionParametros(parametros(), new Vec2D(0, 0));
