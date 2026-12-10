@@ -105,16 +105,11 @@
 
   const parametrosDisparo = $derived<ParametrosDisparo>({
     gravedad: g,
-    velocidad: velocidadInicialSlider,
-    usarVelocidad: usarVelocidadEfectiva,
-    angulo: anguloGrados,
-    usarAngulo: usarAnguloSlider,
-    distancia: distanciaLlegada,
-    usarDistancia: usarDistanciaSlider,
-    altura: alturaSlider,
-    usarAltura: usarAlturaSlider,
-    tiempo: tiempoSlider,
-    usarTiempo: usarTiempoSlider,
+    velocidad: usarVelocidadEfectiva ? velocidadInicialSlider : null,
+    angulo: usarAnguloSlider ? anguloGrados : null,
+    distancia: usarDistanciaSlider ? distanciaLlegada : null,
+    altura: usarAlturaSlider ? alturaSlider : null,
+    tiempo: usarTiempoSlider ? tiempoSlider : null,
   });
 
   type ResolucionDisparo = { exito: true; resultado: ResultadoResolucion } | { exito: false; motivo: string };

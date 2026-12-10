@@ -11,15 +11,10 @@ function parametros(overrides: Partial<ParametrosDisparo> = {}): ParametrosDispa
   return {
     gravedad: 10,
     velocidad: 15,
-    usarVelocidad: true,
     angulo: 45,
-    usarAngulo: true,
-    distancia: 20,
-    usarDistancia: false,
-    altura: 0,
-    usarAltura: false,
-    tiempo: 2,
-    usarTiempo: false,
+    distancia: null,
+    altura: null,
+    tiempo: null,
     ...overrides,
   };
 }
@@ -38,7 +33,7 @@ describe("resolverCombinacionParametros", () => {
   describe("validaciones generales", () => {
     it("exige al menos un parámetro aplicado", () => {
       expect(() =>
-        resolverCombinacionParametros(parametros({ usarVelocidad: false, usarAngulo: false }), new Vec2D(0, 0)),
+        resolverCombinacionParametros(parametros({ velocidad: null, angulo: null }), new Vec2D(0, 0)),
       ).toThrow("Marcá al menos 1 casilla 'Aplicar'");
     });
 
@@ -51,10 +46,7 @@ describe("resolverCombinacionParametros", () => {
 
   describe("caso velocidad inicial + distancia", () => {
     it("calcula el ángulo para llegar a la distancia", () => {
-      const res = resolverCombinacionParametros(
-        parametros({ usarAngulo: false, usarDistancia: true, distancia: 20 }),
-        new Vec2D(0, 0),
-      );
+      const res = resolverCombinacionParametros(parametros({ angulo: null, distancia: 20 }), new Vec2D(0, 0));
 
       const yFinal = res.velocidad.y * res.tVuelo - 0.5 * 10 * res.tVuelo ** 2;
       expect(res.xLlegada).toBe(20);
@@ -62,11 +54,8 @@ describe("resolverCombinacionParametros", () => {
       expect(yFinal).toBeCloseTo(0, 5);
     });
 
-    it("elige el ángulo más cercano al ángulo actual", () => {
-      const res = resolverCombinacionParametros(
-        parametros({ usarAngulo: false, usarDistancia: true, distancia: 20, angulo: 45 }),
-        new Vec2D(0, 0),
-      );
+    it("elige la solución de menor ángulo", () => {
+      const res = resolverCombinacionParametros(parametros({ angulo: null, distancia: 20 }), new Vec2D(0, 0));
 
       expect(res.anguloDeg).toBeLessThan(45);
       expect(res.velocidad.magnitud()).toBeCloseTo(15, 5);
@@ -74,7 +63,7 @@ describe("resolverCombinacionParametros", () => {
 
     it("acepta distancias mayores al ancho original del mundo", () => {
       const res = resolverCombinacionParametros(
-        parametros({ velocidad: 20, usarAngulo: false, usarDistancia: true, distancia: 31 }),
+        parametros({ velocidad: 20, angulo: null, distancia: 31 }),
         new Vec2D(0, 0),
       );
       expect(res.xLlegada).toBe(31);
@@ -82,16 +71,13 @@ describe("resolverCombinacionParametros", () => {
 
     it("lanza error cuando la velocidad no alcanza la distancia", () => {
       expect(() =>
-        resolverCombinacionParametros(
-          parametros({ velocidad: 5, usarAngulo: false, usarDistancia: true, distancia: 100 }),
-          new Vec2D(0, 0),
-        ),
+        resolverCombinacionParametros(parametros({ velocidad: 5, angulo: null, distancia: 100 }), new Vec2D(0, 0)),
       ).toThrow("Sin soluciones reales");
     });
 
     it("respeta el tiempo de vuelo aplicado", () => {
       const res = resolverCombinacionParametros(
-        parametros({ usarAngulo: false, usarDistancia: true, distancia: 20, usarTiempo: true, tiempo: 1.5 }),
+        parametros({ angulo: null, distancia: 20, tiempo: 1.5 }),
         new Vec2D(0, 0),
       );
       expect(res.tVuelo).toBe(1.5);
@@ -100,10 +86,7 @@ describe("resolverCombinacionParametros", () => {
 
   describe("caso ángulo + distancia", () => {
     it("calcula la velocidad para llegar a la distancia", () => {
-      const res = resolverCombinacionParametros(
-        parametros({ usarVelocidad: false, usarDistancia: true, distancia: 20 }),
-        new Vec2D(0, 0),
-      );
+      const res = resolverCombinacionParametros(parametros({ velocidad: null, distancia: 20 }), new Vec2D(0, 0));
 
       expect(res.v0).toBeCloseTo(Math.sqrt(200), 5);
       expect(res.xLlegada).toBe(20);
@@ -111,19 +94,13 @@ describe("resolverCombinacionParametros", () => {
 
     it("rechaza ángulos sin alcance horizontal", () => {
       expect(() =>
-        resolverCombinacionParametros(
-          parametros({ usarVelocidad: false, usarDistancia: true, distancia: 20, angulo: 90 }),
-          new Vec2D(0, 0),
-        ),
+        resolverCombinacionParametros(parametros({ velocidad: null, distancia: 20, angulo: 90 }), new Vec2D(0, 0)),
       ).toThrow("Ángulo inválido para alcance horizontal");
     });
 
     it("lanza error cuando el ángulo no permite alcanzar el suelo en esa distancia", () => {
       expect(() =>
-        resolverCombinacionParametros(
-          parametros({ usarVelocidad: false, usarDistancia: true, distancia: 20, angulo: -80 }),
-          new Vec2D(0, 0),
-        ),
+        resolverCombinacionParametros(parametros({ velocidad: null, distancia: 20, angulo: -80 }), new Vec2D(0, 0)),
       ).toThrow("No alcanza el suelo con ese ángulo y distancia");
     });
   });
@@ -142,43 +119,50 @@ describe("resolverCombinacionParametros", () => {
     });
 
     it("respeta el tiempo de vuelo aplicado", () => {
-      const res = resolverCombinacionParametros(
-        parametros({ angulo: 30, tiempo: 2, usarTiempo: true }),
-        new Vec2D(0, 0),
-      );
+      const res = resolverCombinacionParametros(parametros({ angulo: 30, tiempo: 2 }), new Vec2D(0, 0));
 
       expect(res.tVuelo).toBe(2);
       expect(res.xLlegada).toBeCloseTo(15 * Math.cos(Math.PI / 6) * 2, 5);
     });
 
     it("acepta alturas iniciales y máximas mayores al límite original", () => {
-      const res = resolverCombinacionParametros(parametros({ usarAltura: true, altura: 20 }), new Vec2D(0, 0));
+      const res = resolverCombinacionParametros(parametros({ altura: 20 }), new Vec2D(0, 0));
       expect(res.yMax).toBeGreaterThan(20);
     });
 
     it("considera la altura inicial cuando se aplica el slider de altura", () => {
-      const res = resolverCombinacionParametros(parametros({ usarAltura: true, altura: 5 }), new Vec2D(0, 0));
+      const res = resolverCombinacionParametros(parametros({ altura: 5 }), new Vec2D(0, 0));
       expect(res.yMax).toBeCloseTo(calcularYMaxTeorica(5, res.velocidad.y, 10), 5);
     });
 
-    it("ajusta la velocidad horizontal cuando solo se aplica la distancia", () => {
-      const res = resolverCombinacionParametros(
-        parametros({ usarVelocidad: false, usarAngulo: false, usarDistancia: true, distancia: 20 }),
-        new Vec2D(0, 0),
-      );
-
-      expect(res.xLlegada).toBe(20);
-      expect(res.velocidad.y).toBeCloseTo(15 * Math.sin(Math.PI / 4), 5);
+    it("exige apuntar cuando solo se aplica la distancia", () => {
+      expect(() =>
+        resolverCombinacionParametros(parametros({ velocidad: null, angulo: null, distancia: 20 }), new Vec2D(0, 0)),
+      ).toThrow("Apuntá el proyectil para definir velocidad y ángulo");
     });
 
-    it("usa el tiempo indicado cuando solo se aplica el tiempo", () => {
-      const res = resolverCombinacionParametros(
-        parametros({ usarVelocidad: false, usarAngulo: false, usarTiempo: true, tiempo: 2 }),
-        new Vec2D(0, 0),
-      );
+    it("exige apuntar cuando solo se aplica el tiempo", () => {
+      expect(() =>
+        resolverCombinacionParametros(parametros({ velocidad: null, angulo: null, tiempo: 2 }), new Vec2D(0, 0)),
+      ).toThrow("Apuntá el proyectil para definir velocidad y ángulo");
+    });
 
-      expect(res.tVuelo).toBe(2);
-      expect(res.xLlegada).toBeCloseTo(15 * Math.cos(Math.PI / 4) * 2, 5);
+    it("exige apuntar cuando solo se aplica la altura", () => {
+      expect(() =>
+        resolverCombinacionParametros(parametros({ velocidad: null, angulo: null, altura: 5 }), new Vec2D(0, 0)),
+      ).toThrow("Apuntá el proyectil para definir velocidad y ángulo");
+    });
+
+    it("exige apuntar cuando falta la velocidad inicial", () => {
+      expect(() => resolverCombinacionParametros(parametros({ velocidad: null }), new Vec2D(0, 0))).toThrow(
+        "Apuntá el proyectil para definir la velocidad inicial",
+      );
+    });
+
+    it("exige apuntar cuando falta el ángulo", () => {
+      expect(() => resolverCombinacionParametros(parametros({ angulo: null }), new Vec2D(0, 0))).toThrow(
+        "Apuntá el proyectil para definir el ángulo",
+      );
     });
   });
 });
