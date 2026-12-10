@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount, untrack } from "svelte";
   import CanvasJuego from "./juego/CanvasJuego.svelte";
+  import Control from "./juego/Control.svelte";
   import { obtenerDimensionesCss } from "./juego/coordinates";
   import { renderizarSimulacion } from "./juego/render";
   import { agregarMuestra, type Muestra } from "./juego/telemetria";
@@ -31,20 +32,11 @@
   let multiplicadorTiempo = $state(1);
 
   // Controles con slider + entrada manual + casilla "Aplicar"
-  let velocidadInicialSlider = $state(12);
-  let usarVelocidadSlider = $state(false);
-
-  let anguloGrados = $state(45);
-  let usarAnguloSlider = $state(false);
-
-  let distanciaLlegada = $state(24);
-  let usarDistanciaSlider = $state(false);
-
-  let alturaSlider = $state(1.2);
-  let usarAlturaSlider = $state(false);
-
-  let tiempoSlider = $state(1.5);
-  let usarTiempoSlider = $state(false);
+  let velocidadInicialSlider = $state<number | null>(null);
+  let anguloGrados = $state<number | null>(null);
+  let distanciaLlegada = $state<number | null>(null);
+  let alturaSlider = $state<number | null>(null);
+  let tiempoSlider = $state<number | null>(null);
 
   let velocidadInicial = $state<Vec2D | null>(null);
   let posicionInicial = $state<Vec2D | null>(null);
@@ -66,50 +58,25 @@
     return Math.min(max, Math.max(min, val));
   }
 
-  function actualizarAlturaManual(raw: number) {
-    alturaSlider = Number(Math.max(0, Number.isFinite(raw) ? raw : 0).toFixed(2));
-    if (usarAlturaSlider && simulacion.estado === "aiming") {
-      simulacion.proyectil.posicion = new Vec2D(simulacion.proyectil.posicion.x, alturaSlider);
-      posicionInicial = simulacion.proyectil.posicion.clone();
-      dibujar();
-    }
-  }
-
-  function actualizarTiempoManual(raw: number) {
-    tiempoSlider = Number(clamp(raw, TIEMPO_MIN, TIEMPO_MAX).toFixed(2));
-  }
-
-  function actualizarVelocidadManual(raw: number) {
-    velocidadInicialSlider = Number(clamp(raw, 0.5, VELOCIDAD_LANZAMIENTO_MAX).toFixed(1));
-  }
-
-  function actualizarAnguloManual(raw: number) {
-    anguloGrados = Number(clamp(raw, -85, 85).toFixed(1));
-  }
-
-  function actualizarDistanciaManual(raw: number) {
-    distanciaLlegada = Number(Math.max(0.5, Number.isFinite(raw) ? raw : 0.5).toFixed(2));
-  }
-
-  const usarVelocidadEfectiva = $derived(usarVelocidadSlider && !usarDistanciaSlider);
+  const velocidadAplicada = $derived(distanciaLlegada === null ? velocidadInicialSlider : null);
 
   const cantidadAplicados = $derived(
-    (usarVelocidadEfectiva ? 1 : 0) +
-      (usarAnguloSlider ? 1 : 0) +
-      (usarDistanciaSlider ? 1 : 0) +
-      (usarAlturaSlider ? 1 : 0) +
-      (usarTiempoSlider ? 1 : 0),
+    (velocidadAplicada !== null ? 1 : 0) +
+      (anguloGrados !== null ? 1 : 0) +
+      (distanciaLlegada !== null ? 1 : 0) +
+      (alturaSlider !== null ? 1 : 0) +
+      (tiempoSlider !== null ? 1 : 0),
   );
 
   const combinacionValidaParaDisparo = $derived(cantidadAplicados >= 1);
 
   const parametrosDisparo = $derived<ParametrosDisparo>({
     gravedad: g,
-    velocidad: usarVelocidadEfectiva ? velocidadInicialSlider : null,
-    angulo: usarAnguloSlider ? anguloGrados : null,
-    distancia: usarDistanciaSlider ? distanciaLlegada : null,
-    altura: usarAlturaSlider ? alturaSlider : null,
-    tiempo: usarTiempoSlider ? tiempoSlider : null,
+    velocidad: velocidadAplicada,
+    angulo: anguloGrados,
+    distancia: distanciaLlegada,
+    altura: alturaSlider,
+    tiempo: tiempoSlider,
   });
 
   type ResolucionDisparo = { exito: true; resultado: ResultadoResolucion } | { exito: false; motivo: string };
@@ -138,7 +105,7 @@
   function dispararPorCombinacion() {
     if (!combinacionValidaParaDisparo) return;
 
-    if (usarAlturaSlider) {
+    if (alturaSlider !== null) {
       const yClamp = Math.max(0, alturaSlider);
       simulacion.proyectil.posicion = new Vec2D(simulacion.proyectil.posicion.x, yClamp);
     }
@@ -151,17 +118,17 @@
       return;
     }
 
-    if (usarAnguloSlider && usarDistanciaSlider && !usarVelocidadEfectiva) {
-      velocidadInicialSlider = Number(Math.min(VELOCIDAD_LANZAMIENTO_MAX, res.v0).toFixed(1));
-    } else if (usarAnguloSlider && usarVelocidadEfectiva) {
-      distanciaLlegada = Number(res.xLlegada.toFixed(2));
-    } else if (usarVelocidadEfectiva && usarDistanciaSlider && !usarAnguloSlider) {
-      anguloGrados = Number(res.anguloDeg.toFixed(1));
+    if (anguloGrados !== null && distanciaLlegada !== null && velocidadAplicada === null) {
+      velocidadInicialSlider = Math.min(VELOCIDAD_LANZAMIENTO_MAX, res.v0);
+    } else if (anguloGrados !== null && velocidadAplicada !== null) {
+      distanciaLlegada = res.xLlegada;
+    } else if (velocidadAplicada !== null && distanciaLlegada !== null && anguloGrados === null) {
+      anguloGrados = res.anguloDeg;
     }
 
     distanciaCalculada = res.xLlegada;
-    if (!usarTiempoSlider && res.tVuelo > 0) {
-      tiempoSlider = Number(clamp(res.tVuelo, TIEMPO_MIN, TIEMPO_MAX).toFixed(2));
+    if (tiempoSlider === null && res.tVuelo > 0) {
+      tiempoSlider = clamp(res.tVuelo, TIEMPO_MIN, TIEMPO_MAX);
     }
 
     apuntando = false;
@@ -179,37 +146,38 @@
   function calcularVelocidadConRestricciones(ancla: Vec2D, baseVelocidad: Vec2D) {
     let vel = baseVelocidad.clone();
 
-    if (usarVelocidadEfectiva) {
-      const magDeseada = Math.max(0, Math.min(VELOCIDAD_LANZAMIENTO_MAX, velocidadInicialSlider));
+    if (velocidadAplicada !== null) {
+      const magDeseada = Math.max(0, Math.min(VELOCIDAD_LANZAMIENTO_MAX, velocidadAplicada));
       const magActual = vel.magnitud();
       if (magActual > 0) {
         vel = vel.multiplicar(magDeseada / magActual);
       } else {
-        const rad = ((usarAnguloSlider ? anguloGrados : 45) * Math.PI) / 180;
+        const rad = ((anguloGrados ?? 45) * Math.PI) / 180;
         vel = Vec2D.desdePolar(magDeseada, rad);
       }
     }
 
-    if (usarAnguloSlider) {
+    if (anguloGrados !== null) {
       const mag = vel.magnitud();
       const rad = (anguloGrados * Math.PI) / 180;
       vel = Vec2D.desdePolar(mag, rad);
     }
 
-    if (usarDistanciaSlider) {
+    if (distanciaLlegada !== null) {
       const dx = Math.max(0.5, distanciaLlegada - ancla.x);
       const y0 = ancla.y;
       const vy = vel.y;
 
       if (g > 0) {
         const discriminante = vy * vy + 2 * g * y0;
-        const tVuelo = usarTiempoSlider
-          ? Math.max(0.1, tiempoSlider)
-          : Math.max(0.15, (vy + Math.sqrt(Math.max(0, discriminante))) / g);
+        const tVuelo =
+          tiempoSlider !== null
+            ? Math.max(0.1, tiempoSlider)
+            : Math.max(0.15, (vy + Math.sqrt(Math.max(0, discriminante))) / g);
         const vxNecesaria = dx / tVuelo;
         vel = new Vec2D(vxNecesaria, vy);
       } else {
-        const tRef = usarTiempoSlider ? Math.max(0.1, tiempoSlider) : Math.max(1, Math.abs(vy));
+        const tRef = tiempoSlider !== null ? Math.max(0.1, tiempoSlider) : Math.max(1, Math.abs(vy));
         vel = new Vec2D(dx / tRef, vy);
       }
     }
@@ -235,7 +203,7 @@
     if (velocidadInicial && (velocidadInicial.x !== 0 || velocidadInicial.y !== 0)) {
       return velocidadInicial.anguloGrados();
     }
-    return usarAnguloSlider ? anguloGrados : null;
+    return anguloGrados;
   });
 
   const alturaMaxima = $derived.by(() => {
@@ -264,7 +232,7 @@
     if (distanciaCalculada !== null && estado !== "aiming") {
       return distanciaCalculada;
     }
-    if (usarDistanciaSlider) return distanciaLlegada;
+    if (distanciaLlegada !== null) return distanciaLlegada;
 
     if (velocidadGuia) {
       return simulacion.calcularTrayectoria(velocidadGuia.velocidad).impacto?.x ?? null;
@@ -321,7 +289,7 @@
 
   function reiniciarSimulacion() {
     simulacion.reiniciar();
-    if (usarAlturaSlider) {
+    if (alturaSlider !== null) {
       simulacion.proyectil.posicion = new Vec2D(simulacion.proyectil.posicion.x, Math.max(0, alturaSlider));
     }
     muestras = [];
@@ -362,7 +330,7 @@
   });
 
   $effect(() => {
-    if (usarAlturaSlider && simulacion.estado === "aiming") {
+    if (alturaSlider !== null && simulacion.estado === "aiming") {
       const yLim = Math.max(0, alturaSlider);
       simulacion.proyectil.posicion = new Vec2D(simulacion.proyectil.posicion.x, yLim);
       posicionInicial = simulacion.proyectil.posicion.clone();
@@ -371,7 +339,7 @@
   });
 
   $effect(() => {
-    if (usarTiempoSlider && (simulacion.estado === "flying" || simulacion.estado === "paused")) {
+    if (tiempoSlider !== null && (simulacion.estado === "flying" || simulacion.estado === "paused")) {
       if (simulacion.tiempo >= tiempoSlider) {
         simulacion.tiempo = tiempoSlider;
         simulacion.pausar();
@@ -444,7 +412,7 @@
     lastTimestamp = timestamp;
 
     if (simulacion.estado === "flying") {
-      if (usarTiempoSlider) {
+      if (tiempoSlider !== null) {
         if (simulacion.tiempo >= tiempoSlider) {
           simulacion.tiempo = tiempoSlider;
           simulacion.pausar();
@@ -487,7 +455,6 @@
     document.addEventListener("visibilitychange", alCambiarVisibilidad);
     window.addEventListener("keydown", onKeyDown);
     simulacion.reiniciar();
-    alturaSlider = Number(Math.max(0, simulacion.proyectil.posicion.y).toFixed(2));
     posicionInicial = simulacion.proyectil.posicion.clone();
     sincronizar();
     dibujar();
@@ -505,7 +472,7 @@
 
   <div class="panel">
     <div class="status">
-      <span>t = {tiempo.toFixed(2)} s{usarTiempoSlider ? ` / ${tiempoSlider.toFixed(2)} s` : ""}</span>
+      <span>t = {tiempo.toFixed(2)} s{tiempoSlider !== null ? ` / ${tiempoSlider.toFixed(2)} s` : ""}</span>
       <span>|v| = {rapidez.toFixed(1)} m/s</span>
       <span>θ = {anguloSalidaActual !== null ? `${anguloSalidaActual.toFixed(1)}°` : "—"}</span>
       <span>y_máx = {alturaMaxima.toFixed(2)} m</span>
@@ -515,149 +482,59 @@
     </div>
 
     <div class="controls">
-      <label class="control">
-        <span>Gravedad g: {g.toFixed(1)} m/s²</span>
-        <input type="range" min="0" max="20" step="0.1" bind:value={g} />
-      </label>
+      <Control etiqueta={`Gravedad g: ${g.toFixed(1)} m/s²`} bind:value={g} min={0} max={20} step={0.1} />
 
-      <label class="control">
-        <span>Velocidad simulación: {multiplicadorTiempo.toFixed(2)}x</span>
-        <input type="range" min="0.25" max="4" step="0.25" bind:value={multiplicadorTiempo} />
-      </label>
+      <Control
+        etiqueta={`Velocidad simulación: ${multiplicadorTiempo.toFixed(2)}x`}
+        bind:value={multiplicadorTiempo}
+        min={0.25}
+        max={4}
+        step={0.25}
+        default={12}
+      />
 
-      <div class="control">
-        <div class="option-header">
-          <span>Velocidad inicial (m/s)</span>
-          <label class="checkbox-inline">
-            <input type="checkbox" bind:checked={usarVelocidadSlider} disabled={usarDistanciaSlider} />
-            <span>Aplicar</span>
-          </label>
-        </div>
-        <div class="input-pair">
-          <input
-            type="range"
-            min="0.5"
-            max={VELOCIDAD_LANZAMIENTO_MAX}
-            step="0.5"
-            bind:value={velocidadInicialSlider}
-            disabled={!usarVelocidadEfectiva}
-          />
-          <input
-            type="number"
-            class="num-input"
-            min="0.5"
-            max={VELOCIDAD_LANZAMIENTO_MAX}
-            step="0.1"
-            value={velocidadInicialSlider}
-            disabled={!usarVelocidadEfectiva}
-            onchange={(e) => actualizarVelocidadManual((e.currentTarget as HTMLInputElement).valueAsNumber)}
-          />
-        </div>
-      </div>
+      <Control
+        etiqueta="Velocidad inicial (m/s)"
+        opcional
+        bind:value={velocidadInicialSlider}
+        disabled={distanciaLlegada !== null}
+        min={0.5}
+        max={VELOCIDAD_LANZAMIENTO_MAX}
+        step={0.5}
+        default={12}
+      />
 
-      <div class="control">
-        <div class="option-header">
-          <span>Ángulo de salida (°)</span>
-          <label class="checkbox-inline">
-            <input type="checkbox" bind:checked={usarAnguloSlider} />
-            <span>Aplicar</span>
-          </label>
-        </div>
-        <div class="input-pair">
-          <input type="range" min="-85" max="85" step="1" bind:value={anguloGrados} disabled={!usarAnguloSlider} />
-          <input
-            type="number"
-            class="num-input"
-            min="-85"
-            max="85"
-            step="0.5"
-            value={anguloGrados}
-            disabled={!usarAnguloSlider}
-            onchange={(e) => actualizarAnguloManual((e.currentTarget as HTMLInputElement).valueAsNumber)}
-          />
-        </div>
-      </div>
+      <Control
+        etiqueta="Ángulo de salida (°)"
+        opcional
+        bind:value={anguloGrados}
+        min={-85}
+        max={85}
+        step={1}
+        default={45}
+      />
 
-      <div class="control">
-        <div class="option-header">
-          <span>Distancia llegada (m)</span>
-          <label class="checkbox-inline">
-            <input type="checkbox" bind:checked={usarDistanciaSlider} />
-            <span>Aplicar</span>
-          </label>
-        </div>
-        <div class="input-pair">
-          <input
-            type="range"
-            min="0.5"
-            max={Math.max(100, distanciaLlegada)}
-            step="0.5"
-            bind:value={distanciaLlegada}
-            disabled={!usarDistanciaSlider}
-          />
-          <input
-            type="number"
-            class="num-input"
-            min="0.5"
-            step="0.1"
-            value={distanciaLlegada}
-            disabled={!usarDistanciaSlider}
-            onchange={(e) => actualizarDistanciaManual((e.currentTarget as HTMLInputElement).valueAsNumber)}
-          />
-        </div>
-      </div>
+      <Control
+        etiqueta="Distancia llegada (m)"
+        opcional
+        bind:value={distanciaLlegada}
+        min={0.5}
+        max={Math.max(100, distanciaLlegada ?? 0)}
+        step={0.5}
+        default={24}
+      />
 
-      <div class="control">
-        <div class="option-header">
-          <span>Altura y0 (m)</span>
-          <label class="checkbox-inline">
-            <input type="checkbox" bind:checked={usarAlturaSlider} />
-            <span>Aplicar</span>
-          </label>
-        </div>
-        <div class="input-pair">
-          <input type="range" min="0" max="50" step="0.1" bind:value={alturaSlider} disabled={!usarAlturaSlider} />
-          <input
-            type="number"
-            class="num-input"
-            min="0"
-            step="0.1"
-            value={alturaSlider}
-            disabled={!usarAlturaSlider}
-            onchange={(e) => actualizarAlturaManual((e.currentTarget as HTMLInputElement).valueAsNumber)}
-          />
-        </div>
-      </div>
+      <Control etiqueta="Altura y0 (m)" opcional bind:value={alturaSlider} min={0} max={50} step={0.1} default={0.1} />
 
-      <div class="control">
-        <div class="option-header">
-          <span>Tiempo t (s)</span>
-          <label class="checkbox-inline">
-            <input type="checkbox" bind:checked={usarTiempoSlider} />
-            <span>Aplicar</span>
-          </label>
-        </div>
-        <div class="input-pair">
-          <input
-            type="range"
-            min={TIEMPO_MIN}
-            max={TIEMPO_MAX}
-            step="0.05"
-            bind:value={tiempoSlider}
-            disabled={!usarTiempoSlider}
-          />
-          <input
-            type="number"
-            class="num-input"
-            min={TIEMPO_MIN}
-            max={TIEMPO_MAX}
-            step="0.05"
-            value={tiempoSlider}
-            disabled={!usarTiempoSlider}
-            onchange={(e) => actualizarTiempoManual((e.currentTarget as HTMLInputElement).valueAsNumber)}
-          />
-        </div>
-      </div>
+      <Control
+        etiqueta="Tiempo t (s)"
+        opcional
+        bind:value={tiempoSlider}
+        min={TIEMPO_MIN}
+        max={TIEMPO_MAX}
+        step={0.05}
+        default={1.5}
+      />
     </div>
 
     <div class="buttons">
@@ -701,55 +578,10 @@
     gap: 10px;
   }
 
-  .control {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    text-align: left;
-  }
-
-  .input-pair {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .input-pair input[type="range"] {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .num-input {
-    width: 72px;
-    padding: 4px 6px;
-    border: 1px solid #bbb;
-    border-radius: 4px;
-    font-size: 0.9em;
-  }
-
-  .option-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .checkbox-inline {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    font-size: 0.9em;
-    cursor: pointer;
-  }
-
   @media (min-width: 720px) {
     .controls {
       flex-direction: row;
       flex-wrap: wrap;
-    }
-
-    .control {
-      flex: 1 1 220px;
     }
   }
 
