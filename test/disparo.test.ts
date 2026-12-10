@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Vec2D } from "../src/lib/simulador/ecuaciones";
 import {
-  ALTURA_MAXIMA_PERMITIDA,
-  DISTANCIA_MAXIMA_PERMITIDA,
   calcularYMaxTeorica,
   resolverCombinacionParametros,
   type ParametrosDisparo,
@@ -85,19 +83,21 @@ describe("resolverCombinacionParametros", () => {
     expect(res.xLlegada).toBeCloseTo(15 * Math.cos(Math.PI / 6) * 2, 5);
   });
 
-  it("rechaza distancias mayores al ancho del mundo", () => {
+  it("acepta distancias mayores al ancho original del mundo", () => {
     const res = resolverCombinacionParametros(
-      parametros({ usarAngulo: false, usarDistancia: true, distancia: DISTANCIA_MAXIMA_PERMITIDA + 1 }),
+      parametros({ velocidad: 20, usarAngulo: false, usarDistancia: true, distancia: 31 }),
       new Vec2D(0, 0),
     );
-    expect(res).toEqual({ ok: false, motivo: `Distancia no puede superar ${DISTANCIA_MAXIMA_PERMITIDA} m` });
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.xLlegada).toBe(31);
   });
 
-  it("rechaza combinaciones que superan la altura máxima", () => {
-    const res = resolverCombinacionParametros(parametros({ velocidad: 25, angulo: 80 }), new Vec2D(0, 0));
-    expect(res.ok).toBe(false);
-    if (res.ok) return;
-    expect(res.motivo).toContain(`${ALTURA_MAXIMA_PERMITIDA} m`);
+  it("acepta alturas iniciales y máximas mayores al límite original", () => {
+    const res = resolverCombinacionParametros(parametros({ usarAltura: true, altura: 20 }), new Vec2D(0, 0));
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.yMax).toBeGreaterThan(20);
   });
 
   it("considera la altura inicial cuando se aplica el slider de altura", () => {

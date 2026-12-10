@@ -6,8 +6,6 @@
   import { agregarMuestra, type Muestra } from "./juego/telemetria";
   import { Vec2D } from "./simulador/ecuaciones";
   import {
-    ALTURA_MAXIMA_PERMITIDA,
-    DISTANCIA_MAXIMA_PERMITIDA,
     TIEMPO_MAX,
     TIEMPO_MIN,
     VELOCIDAD_LANZAMIENTO_MAX,
@@ -68,7 +66,7 @@
   }
 
   function actualizarAlturaManual(raw: number) {
-    alturaSlider = Number(clamp(raw, 0, ALTURA_MAXIMA_PERMITIDA).toFixed(2));
+    alturaSlider = Number(Math.max(0, Number.isFinite(raw) ? raw : 0).toFixed(2));
     if (usarAlturaSlider && simulacion.estado === "aiming") {
       simulacion.proyectil.posicion = new Vec2D(simulacion.proyectil.posicion.x, alturaSlider);
       posicionInicial = simulacion.proyectil.posicion.clone();
@@ -89,7 +87,7 @@
   }
 
   function actualizarDistanciaManual(raw: number) {
-    distanciaLlegada = Number(clamp(raw, 0.5, DISTANCIA_MAXIMA_PERMITIDA).toFixed(2));
+    distanciaLlegada = Number(Math.max(0.5, Number.isFinite(raw) ? raw : 0.5).toFixed(2));
   }
 
   const cantidadAplicados = $derived(
@@ -131,7 +129,7 @@
     if (!combinacionValidaParaDisparo) return;
 
     if (usarAlturaSlider) {
-      const yClamp = clamp(alturaSlider, 0, ALTURA_MAXIMA_PERMITIDA);
+      const yClamp = Math.max(0, alturaSlider);
       simulacion.proyectil.posicion = new Vec2D(simulacion.proyectil.posicion.x, yClamp);
     }
 
@@ -142,7 +140,7 @@
     if (usarAnguloSlider && usarDistanciaSlider && !usarVelocidadSlider) {
       velocidadInicialSlider = Number(Math.min(VELOCIDAD_LANZAMIENTO_MAX, res.v0).toFixed(1));
     } else if (usarAnguloSlider && usarVelocidadSlider) {
-      distanciaLlegada = Number(Math.min(DISTANCIA_MAXIMA_PERMITIDA, res.xLlegada).toFixed(2));
+      distanciaLlegada = Number(res.xLlegada.toFixed(2));
     } else if (usarVelocidadSlider && usarDistanciaSlider && !usarAnguloSlider) {
       anguloGrados = Number(res.anguloDeg.toFixed(1));
     }
@@ -185,8 +183,7 @@
     }
 
     if (usarDistanciaSlider) {
-      const xLim = Math.min(DISTANCIA_MAXIMA_PERMITIDA, distanciaLlegada);
-      const dx = Math.max(0.5, xLim - ancla.x);
+      const dx = Math.max(0.5, distanciaLlegada - ancla.x);
       const y0 = ancla.y;
       const vy = vel.y;
 
@@ -311,10 +308,7 @@
   function reiniciarSimulacion() {
     simulacion.reiniciar();
     if (usarAlturaSlider) {
-      simulacion.proyectil.posicion = new Vec2D(
-        simulacion.proyectil.posicion.x,
-        clamp(alturaSlider, 0, ALTURA_MAXIMA_PERMITIDA),
-      );
+      simulacion.proyectil.posicion = new Vec2D(simulacion.proyectil.posicion.x, Math.max(0, alturaSlider));
     }
     muestras = [];
     velocidadInicial = null;
@@ -355,7 +349,7 @@
 
   $effect(() => {
     if (usarAlturaSlider && simulacion.estado === "aiming") {
-      const yLim = clamp(alturaSlider, 0, ALTURA_MAXIMA_PERMITIDA);
+      const yLim = Math.max(0, alturaSlider);
       simulacion.proyectil.posicion = new Vec2D(simulacion.proyectil.posicion.x, yLim);
       posicionInicial = simulacion.proyectil.posicion.clone();
       untrack(() => dibujar());
@@ -479,7 +473,7 @@
     document.addEventListener("visibilitychange", alCambiarVisibilidad);
     window.addEventListener("keydown", onKeyDown);
     simulacion.reiniciar();
-    alturaSlider = Number(clamp(simulacion.proyectil.posicion.y, 0, ALTURA_MAXIMA_PERMITIDA).toFixed(2));
+    alturaSlider = Number(Math.max(0, simulacion.proyectil.posicion.y).toFixed(2));
     posicionInicial = simulacion.proyectil.posicion.clone();
     sincronizar();
     dibujar();
@@ -500,7 +494,7 @@
       <span>t = {tiempo.toFixed(2)} s{usarTiempoSlider ? ` / ${tiempoSlider.toFixed(2)} s` : ""}</span>
       <span>|v| = {rapidez.toFixed(1)} m/s</span>
       <span>θ = {anguloSalidaActual !== null ? `${anguloSalidaActual.toFixed(1)}°` : "—"}</span>
-      <span>y_máx = {alturaMaxima.toFixed(2)} m (máx {ALTURA_MAXIMA_PERMITIDA} m)</span>
+      <span>y_máx = {alturaMaxima.toFixed(2)} m</span>
       <span>
         x_llegada = {distanciaLlegadaEstimada !== null ? `${distanciaLlegadaEstimada.toFixed(2)} m` : "—"}
       </span>
@@ -580,18 +574,9 @@
         </div>
         <div class="input-pair">
           <input
-            type="range"
-            min="0.5"
-            max={DISTANCIA_MAXIMA_PERMITIDA}
-            step="0.5"
-            bind:value={distanciaLlegada}
-            disabled={!usarDistanciaSlider}
-          />
-          <input
             type="number"
-            class="num-input"
+            class="num-input input-unbounded"
             min="0.5"
-            max={DISTANCIA_MAXIMA_PERMITIDA}
             step="0.1"
             value={distanciaLlegada}
             disabled={!usarDistanciaSlider}
@@ -610,18 +595,9 @@
         </div>
         <div class="input-pair">
           <input
-            type="range"
-            min="0"
-            max={ALTURA_MAXIMA_PERMITIDA}
-            step="0.1"
-            bind:value={alturaSlider}
-            disabled={!usarAlturaSlider}
-          />
-          <input
             type="number"
-            class="num-input"
+            class="num-input input-unbounded"
             min="0"
-            max={ALTURA_MAXIMA_PERMITIDA}
             step="0.1"
             value={alturaSlider}
             disabled={!usarAlturaSlider}
@@ -726,6 +702,10 @@
     border: 1px solid #bbb;
     border-radius: 4px;
     font-size: 0.9em;
+  }
+
+  .input-unbounded {
+    width: 110px;
   }
 
   .option-header {

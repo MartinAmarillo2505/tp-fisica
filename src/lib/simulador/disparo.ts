@@ -1,8 +1,5 @@
 import { Vec2D } from "./ecuaciones";
-import { ANCHO_MUNDO } from "./simulacion";
 
-export const DISTANCIA_MAXIMA_PERMITIDA = ANCHO_MUNDO;
-export const ALTURA_MAXIMA_PERMITIDA = 15;
 export const TIEMPO_MIN = 0.1;
 export const TIEMPO_MAX = 6.0;
 export const VELOCIDAD_LANZAMIENTO_MAX = 28;
@@ -61,13 +58,10 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
   }
 
   const x0 = ancla.x;
-  const y0 = usarAlturaSlider ? Math.min(ALTURA_MAXIMA_PERMITIDA, Math.max(0, alturaSlider)) : Math.max(0, ancla.y);
+  const y0 = usarAlturaSlider ? Math.max(0, alturaSlider) : Math.max(0, ancla.y);
 
   // Caso A: Velocidad inicial + Distancia de llegada (sin ángulo fijo) -> calcula ángulo
   if (usarVelocidadSlider && usarDistanciaSlider && !usarAnguloSlider) {
-    if (distanciaLlegada > DISTANCIA_MAXIMA_PERMITIDA) {
-      return { ok: false, motivo: `Distancia no puede superar ${DISTANCIA_MAXIMA_PERMITIDA} m` };
-    }
     const v0 = Math.max(0.1, velocidadInicialSlider);
     const dx = distanciaLlegada - x0;
     if (dx <= 0.1) {
@@ -91,26 +85,20 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
     const uActual = Math.tan((anguloGrados * Math.PI) / 180);
     const candidatosOrdenados = [...candidatos].sort((a, b) => Math.abs(a - uActual) - Math.abs(b - uActual));
 
-    for (const uElegido of candidatosOrdenados) {
-      const radElegido = Math.atan(uElegido);
-      const anguloDeg = (radElegido * 180) / Math.PI;
-      const vx = v0 * Math.cos(radElegido);
-      const vy = v0 * Math.sin(radElegido);
-      const yMax = calcularYMaxTeorica(y0, vy, g);
-      if (yMax <= ALTURA_MAXIMA_PERMITIDA) {
-        const tVuelo = usarTiempoSlider ? tiempoSlider : vx !== 0 ? dx / vx : 0;
-        return { ok: true, velocidad: new Vec2D(vx, vy), v0, anguloDeg, xLlegada: distanciaLlegada, yMax, tVuelo };
-      }
-    }
+    const uElegido = candidatosOrdenados[0];
+    if (uElegido === undefined) return { ok: false, motivo: "Ángulo no calculable" };
 
-    return { ok: false, motivo: `Altura máxima supera ${ALTURA_MAXIMA_PERMITIDA} m` };
+    const radElegido = Math.atan(uElegido);
+    const anguloDeg = (radElegido * 180) / Math.PI;
+    const vx = v0 * Math.cos(radElegido);
+    const vy = v0 * Math.sin(radElegido);
+    const yMax = calcularYMaxTeorica(y0, vy, g);
+    const tVuelo = usarTiempoSlider ? tiempoSlider : vx !== 0 ? dx / vx : 0;
+    return { ok: true, velocidad: new Vec2D(vx, vy), v0, anguloDeg, xLlegada: distanciaLlegada, yMax, tVuelo };
   }
 
   // Caso B: Ángulo + Distancia de llegada (sin velocidad fija) -> calcula v0
   if (usarAnguloSlider && usarDistanciaSlider && !usarVelocidadSlider) {
-    if (distanciaLlegada > DISTANCIA_MAXIMA_PERMITIDA) {
-      return { ok: false, motivo: `Distancia no puede superar ${DISTANCIA_MAXIMA_PERMITIDA} m` };
-    }
     const dx = distanciaLlegada - x0;
     if (dx <= 0.1) {
       return { ok: false, motivo: "Distancia debe ser mayor a x₀" };
@@ -132,9 +120,6 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
     const vx = v0 * cosT;
     const vy = v0 * Math.sin(rad);
     const yMax = calcularYMaxTeorica(y0, vy, g);
-    if (yMax > ALTURA_MAXIMA_PERMITIDA) {
-      return { ok: false, motivo: `Altura máxima (${yMax.toFixed(1)} m) supera ${ALTURA_MAXIMA_PERMITIDA} m` };
-    }
     const tVuelo = usarTiempoSlider ? tiempoSlider : dx / vx;
     return {
       ok: true,
@@ -154,9 +139,6 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
   const vy = v0 * Math.sin(rad);
 
   if (usarDistanciaSlider) {
-    if (distanciaLlegada > DISTANCIA_MAXIMA_PERMITIDA) {
-      return { ok: false, motivo: `Distancia no puede superar ${DISTANCIA_MAXIMA_PERMITIDA} m` };
-    }
     const dx = distanciaLlegada - x0;
     if (dx <= 0.1) {
       return { ok: false, motivo: "Distancia debe ser mayor a x₀" };
@@ -172,9 +154,6 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
   const velocidadMag = Math.hypot(vx, vy);
   const anguloDeg = (Math.atan2(vy, vx) * 180) / Math.PI;
   const yMax = calcularYMaxTeorica(y0, vy, g);
-  if (yMax > ALTURA_MAXIMA_PERMITIDA) {
-    return { ok: false, motivo: `Altura máxima (${yMax.toFixed(1)} m) supera ${ALTURA_MAXIMA_PERMITIDA} m` };
-  }
 
   const discSuelo = vy * vy + 2 * g * y0;
   if (discSuelo < 0) {
@@ -186,12 +165,6 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
   }
 
   const xLlegada = usarDistanciaSlider ? distanciaLlegada : x0 + vx * tVuelo;
-  if (xLlegada > DISTANCIA_MAXIMA_PERMITIDA) {
-    return {
-      ok: false,
-      motivo: `Distancia (${xLlegada.toFixed(1)} m) supera ${DISTANCIA_MAXIMA_PERMITIDA} m`,
-    };
-  }
 
   return { ok: true, velocidad: new Vec2D(vx, vy), v0: velocidadMag, anguloDeg, xLlegada, yMax, tVuelo };
 }
