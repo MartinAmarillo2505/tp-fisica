@@ -45,15 +45,11 @@ export function resolverCuadratica(a: number, b: number, c: number): number[] {
 export function resolverCombinacionParametros(parametros: ParametrosDisparo, ancla: Vec2D): ResultadoResolucion {
   const {
     gravedad: g,
-    velocidad: velocidadInicialSlider,
     usarVelocidad: usarVelocidadSlider,
-    angulo: anguloGrados,
     usarAngulo: usarAnguloSlider,
-    distancia: distanciaLlegada,
     usarDistancia: usarDistanciaSlider,
     altura: alturaSlider,
     usarAltura: usarAlturaSlider,
-    tiempo: tiempoSlider,
     usarTiempo: usarTiempoSlider,
   } = parametros;
 
@@ -75,64 +71,101 @@ export function resolverCombinacionParametros(parametros: ParametrosDisparo, anc
   const x0 = ancla.x;
   const y0 = usarAlturaSlider ? Math.max(0, alturaSlider) : Math.max(0, ancla.y);
 
-  // Caso A: Velocidad inicial + Distancia de llegada (sin ángulo fijo) -> calcula ángulo
   if (usarVelocidadSlider && usarDistanciaSlider && !usarAnguloSlider) {
-    const v0 = Math.max(0.1, velocidadInicialSlider);
-    const dx = distanciaLlegada - x0;
-    if (dx <= 0.1) {
-      throw new Error("Distancia debe ser mayor a x₀");
-    }
-
-    const k = (g * dx * dx) / (2 * v0 * v0);
-    const candidatos = resolverCuadratica(k, -dx, k - y0);
-    const uActual = Math.tan((anguloGrados * Math.PI) / 180);
-    candidatos.sort((a, b) => Math.abs(a - uActual) - Math.abs(b - uActual));
-
-    const uElegido = candidatos[0];
-    if (uElegido === undefined) throw new Error("Ángulo no calculable");
-
-    const radElegido = Math.atan(uElegido);
-    const anguloDeg = (radElegido * 180) / Math.PI;
-    const velocidad = Vec2D.desdePolar(v0, radElegido);
-    const yMax = calcularYMaxTeorica(y0, velocidad.y, g);
-    const tVuelo = usarTiempoSlider ? tiempoSlider : velocidad.x !== 0 ? dx / velocidad.x : 0;
-    return { velocidad, v0, anguloDeg, xLlegada: distanciaLlegada, yMax, tVuelo };
+    return resolverVelocidadYDistancia(parametros, x0, y0);
   }
-
-  // Caso B: Ángulo + Distancia de llegada (sin velocidad fija) -> calcula v0
   if (usarAnguloSlider && usarDistanciaSlider && !usarVelocidadSlider) {
-    const dx = distanciaLlegada - x0;
-    if (dx <= 0.1) {
-      throw new Error("Distancia debe ser mayor a x₀");
-    }
-    const rad = (anguloGrados * Math.PI) / 180;
-    const cosT = Math.cos(rad);
-    const tanT = Math.tan(rad);
-    if (Math.abs(cosT) < 1e-4) {
-      throw new Error("Ángulo inválido para alcance horizontal");
-    }
-    const denom = 2 * cosT * cosT * (dx * tanT + y0);
-    if (denom <= 1e-6) {
-      throw new Error("No alcanza el suelo con ese ángulo y distancia");
-    }
-    const v0 = Math.sqrt((g * dx * dx) / denom);
-    if (!Number.isFinite(v0) || v0 <= 0) {
-      throw new Error("Sin solución física real");
-    }
-    const velocidad = Vec2D.desdePolar(v0, rad);
-    const yMax = calcularYMaxTeorica(y0, velocidad.y, g);
-    const tVuelo = usarTiempoSlider ? tiempoSlider : dx / velocidad.x;
-    return {
-      velocidad,
-      v0,
-      anguloDeg: anguloGrados,
-      xLlegada: distanciaLlegada,
-      yMax,
-      tVuelo,
-    };
+    return resolverAnguloYDistancia(parametros, x0, y0);
+  }
+  return resolverParametrosLibres(parametros, x0, y0);
+}
+
+// Caso A: Velocidad inicial + Distancia de llegada (sin ángulo fijo) -> calcula ángulo
+function resolverVelocidadYDistancia(parametros: ParametrosDisparo, x0: number, y0: number): ResultadoResolucion {
+  const {
+    gravedad: g,
+    velocidad: velocidadInicialSlider,
+    angulo: anguloGrados,
+    distancia: distanciaLlegada,
+    tiempo: tiempoSlider,
+    usarTiempo: usarTiempoSlider,
+  } = parametros;
+
+  const v0 = Math.max(0.1, velocidadInicialSlider);
+  const dx = distanciaLlegada - x0;
+  if (dx <= 0.1) {
+    throw new Error("Distancia debe ser mayor a x₀");
   }
 
-  // Caso C: 1 o más parámetros activos (incluye Ángulo + Velocidad, solo Velocidad, solo Ángulo, solo Altura, solo Tiempo, solo Distancia)
+  const k = (g * dx * dx) / (2 * v0 * v0);
+  const candidatos = resolverCuadratica(k, -dx, k - y0);
+  const uActual = Math.tan((anguloGrados * Math.PI) / 180);
+  candidatos.sort((a, b) => Math.abs(a - uActual) - Math.abs(b - uActual));
+
+  const uElegido = candidatos[0];
+  if (uElegido === undefined) throw new Error("Ángulo no calculable");
+
+  const radElegido = Math.atan(uElegido);
+  const anguloDeg = (radElegido * 180) / Math.PI;
+  const velocidad = Vec2D.desdePolar(v0, radElegido);
+  const yMax = calcularYMaxTeorica(y0, velocidad.y, g);
+  const tVuelo = usarTiempoSlider ? tiempoSlider : velocidad.x !== 0 ? dx / velocidad.x : 0;
+  return { velocidad, v0, anguloDeg, xLlegada: distanciaLlegada, yMax, tVuelo };
+}
+
+// Caso B: Ángulo + Distancia de llegada (sin velocidad fija) -> calcula v0
+function resolverAnguloYDistancia(parametros: ParametrosDisparo, x0: number, y0: number): ResultadoResolucion {
+  const {
+    gravedad: g,
+    angulo: anguloGrados,
+    distancia: distanciaLlegada,
+    tiempo: tiempoSlider,
+    usarTiempo: usarTiempoSlider,
+  } = parametros;
+
+  const dx = distanciaLlegada - x0;
+  if (dx <= 0.1) {
+    throw new Error("Distancia debe ser mayor a x₀");
+  }
+  const rad = (anguloGrados * Math.PI) / 180;
+  const cosT = Math.cos(rad);
+  const tanT = Math.tan(rad);
+  if (Math.abs(cosT) < 1e-4) {
+    throw new Error("Ángulo inválido para alcance horizontal");
+  }
+  const denom = 2 * cosT * cosT * (dx * tanT + y0);
+  if (denom <= 1e-6) {
+    throw new Error("No alcanza el suelo con ese ángulo y distancia");
+  }
+  const v0 = Math.sqrt((g * dx * dx) / denom);
+  if (!Number.isFinite(v0) || v0 <= 0) {
+    throw new Error("Sin solución física real");
+  }
+  const velocidad = Vec2D.desdePolar(v0, rad);
+  const yMax = calcularYMaxTeorica(y0, velocidad.y, g);
+  const tVuelo = usarTiempoSlider ? tiempoSlider : dx / velocidad.x;
+  return {
+    velocidad,
+    v0,
+    anguloDeg: anguloGrados,
+    xLlegada: distanciaLlegada,
+    yMax,
+    tVuelo,
+  };
+}
+
+// Caso C: 1 o más parámetros activos (incluye Ángulo + Velocidad, solo Velocidad, solo Ángulo, solo Altura, solo Tiempo, solo Distancia)
+function resolverParametrosLibres(parametros: ParametrosDisparo, x0: number, y0: number): ResultadoResolucion {
+  const {
+    gravedad: g,
+    velocidad: velocidadInicialSlider,
+    angulo: anguloGrados,
+    distancia: distanciaLlegada,
+    usarDistancia: usarDistanciaSlider,
+    tiempo: tiempoSlider,
+    usarTiempo: usarTiempoSlider,
+  } = parametros;
+
   const v0 = Math.max(0.1, velocidadInicialSlider);
   const rad = (anguloGrados * Math.PI) / 180;
   let velocidad = Vec2D.desdePolar(v0, rad);
